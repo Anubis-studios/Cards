@@ -52,5 +52,5 @@ export async function POST(request: Request) {
   });
   let emailSent = false;
   try { emailSent = await sendDispatchEmail({ to: fulfilment.order.buyer.email, orderId: fulfilment.order_id, carrier: parsed.data.carrier, trackingNumber: parsed.data.trackingNumber, trackingUrl: parsed.data.trackingUrl }); } catch (error) { console.error("Dispatch email failed", error instanceof Error ? error.message : "unknown"); }
-  return NextResponse.json({ fulfilment: updated, notice: emailSent ? "Dispatch recorded and buyer email sent." : "Dispatch recorded. Configure RESEND_API_KEY and EMAIL_FROM to send buyer emails." });
+  return NextResponse.json({ fulfilment: updated, notice: emailSent ? "Dispatch recorded and buyer email sent." : "Dispatch recorded, but email delivery was not confirmed. Configure BREVO_API_KEY (preferred) or RESEND_API_KEY, plus EMAIL_FROM, and verify the sender address." });
 }
