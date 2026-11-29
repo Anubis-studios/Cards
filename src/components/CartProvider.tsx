@@ -10,19 +10,36 @@ const STORAGE_KEY = "cards-marketplace-cart";
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [ready, setReady] = useState(false);
+
   useEffect(() => {
+    let mounted = true;
+    let savedItems: CartItem[] = [];
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved) as CartItem[];
-        if (Array.isArray(parsed)) setItems(parsed.filter((item) => typeof item.offerId === "string" && Number.isInteger(item.quantity) && item.quantity > 0));
+        if (Array.isArray(parsed)) {
+          savedItems = parsed.filter((item) => typeof item.offerId === "string" && Number.isInteger(item.quantity) && item.quantity > 0);
+        }
       }
-    } catch { localStorage.removeItem(STORAGE_KEY); }
-    setReady(true);
+    } catch {
+      try { localStorage.removeItem(STORAGE_KEY); } catch { /* storage may be unavailable */ }
+    }
+    Promise.resolve().then(() => {
+      if (mounted) {
+        setItems(savedItems);
+        setReady(true);
+      }
+    });
+    return () => { mounted = false; };
   }, []);
+
   useEffect(() => {
-    if (ready) localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    if (ready) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch { /* basket remains available in memory */ }
+    }
   }, [items, ready]);
+
   const value = useMemo<CartContextValue>(() => ({
     items,
     addItem: (item) => setItems((old) => {
