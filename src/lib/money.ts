@@ -2,7 +2,7 @@ export function calculateBuyerPricePence(supplierPricePence: number) {
   if (!Number.isSafeInteger(supplierPricePence) || supplierPricePence <= 0) {
     throw new Error("Supplier price must be a positive integer amount in pence.");
   }
-  return Math.round(supplierPricePence * 1.13);
+  return Math.floor((supplierPricePence * 113 + 50) / 100);
 }
 
 export function allocateShippingPence(
