@@ -3,7 +3,6 @@ import { z } from "zod";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { assertSameOrigin, getSession } from "@/lib/auth";
-import { sendDispatchEmail } from "@/lib/email";
 
 const schema = z.object({
   fulfilmentId: z.string().min(1),
@@ -39,18 +38,27 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Tracked delivery is required for orders of £20 or more." }, { status: 400 });
   }
 
-  const updated = await prisma.fulfilmentOrders.update({
-    where: { id: fulfilment.id },
-    data: {
-      status: FulfilmentStatus.DISPATCHED,
-      carrier: parsed.data.carrier,
-      tracking_number: parsed.data.trackingNumber,
-      tracking_url: parsed.data.trackingUrl,
-      insurance_confirmed: parsed.data.insuredConfirmed,
-      dispatched_at: new Date(),
-    },
+  const updated = await prisma.$transaction(async (tx) => {
+    const dispatched = await tx.fulfilmentOrders.update({
+      where: { id: fulfilment.id },
+      data: {
+        status: FulfilmentStatus.DISPATCHED,
+        carrier: parsed.data.carrier,
+        tracking_number: parsed.data.trackingNumber,
+        tracking_url: parsed.data.trackingUrl,
+        insurance_confirmed: parsed.data.insuredConfirmed,
+        dispatched_at: new Date(),
+      },
+    });
+    await tx.dispatchEmailOutbox.upsert({
+      where: { fulfilment_order_id: fulfilment.id },
+      create: { fulfilment_order_id: fulfilment.id, status: "PENDING", attempts: 0, next_attempt_at: new Date() },
+      update: { status: "PENDING", attempts: 0, next_attempt_at: new Date(), locked_until: null, last_error: null, sent_at: null },
+    });
+    return dispatched;
   });
-  let emailSent = false;
-  try { emailSent = await sendDispatchEmail({ to: fulfilment.order.buyer.email, orderId: fulfilment.order_id, carrier: parsed.data.carrier, trackingNumber: parsed.data.trackingNumber, trackingUrl: parsed.data.trackingUrl }); } catch (error) { console.error("Dispatch email failed", error instanceof Error ? error.message : "unknown"); }
-  return NextResponse.json({ fulfilment: updated, notice: emailSent ? "Dispatch recorded and buyer email sent." : "Dispatch recorded, but email delivery was not confirmed. Configure BREVO_API_KEY (preferred) or RESEND_API_KEY, plus EMAIL_FROM, and verify the sender address." });
+  return NextResponse.json({
+    fulfilment: updated,
+    notice: "Dispatch recorded. The buyer notification has been queued for background delivery; delivery is not confirmed yet.",
+  });
 }

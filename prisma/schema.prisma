@@ -209,6 +209,7 @@ model FulfilmentOrders {
   delivered_at       DateTime?
   created_at         DateTime          @default(now())
   updated_at         DateTime          @updatedAt
+  dispatch_email     DispatchEmailOutbox?
 
   order              Orders            @relation(fields: [order_id], references: [id], onDelete: Restrict)
   supplier           Suppliers         @relation(fields: [supplier_id], references: [id], onDelete: Restrict)
@@ -264,4 +265,22 @@ model AuthRateLimits {
   count        Int      @default(0)
 
   @@index([window_start])
+}
+
+
+model DispatchEmailOutbox {
+  id                  String   @id @default(cuid())
+  fulfilment_order_id String   @unique
+  status              String   @default("PENDING")
+  attempts            Int      @default(0)
+  next_attempt_at     DateTime @default(now())
+  locked_until        DateTime?
+  last_error          String?
+  sent_at             DateTime?
+  created_at          DateTime @default(now())
+  updated_at          DateTime @updatedAt
+
+  fulfilment          FulfilmentOrders @relation(fields: [fulfilment_order_id], references: [id], onDelete: Cascade)
+
+  @@index([status, next_attempt_at])
 }
