@@ -60,7 +60,7 @@ export async function POST(request: Request) {
 
   const errors: { row: number; error: string }[] = [];
   const valid: { sku: string; title: string; type: ProductType; supplierPrice: number; stock: number; game?: TCGGame; setCode?: string; cardNumber?: string; condition?: CardCondition; finish?: string; language: string; grading?: GradingCompany; grade?: string; cert?: string }[] = [];
-  records.forEach((record, index) => {
+  records.forEach((record, rowIndex) => {
     try {
       const sku = record.sku.trim();
       const title = record.title.trim();
@@ -83,7 +83,7 @@ export async function POST(request: Request) {
       if (type === ProductType.GRADED_SLAB && (!grading || !record.grade_score)) throw new Error("Graded slabs require grading_company and grade_score.");
       valid.push({ sku, title, type, supplierPrice, stock, game, setCode, cardNumber, condition, finish: record.finish || undefined, language: record.language || "EN", grading, grade: record.grade_score || undefined, cert: record.cert_number || undefined });
     } catch (error) {
-      errors.push({ row: index + 2, error: error instanceof Error ? error.message : "Invalid row" });
+      errors.push({ row: rowIndex + 2, error: error instanceof Error ? error.message : "Invalid row" });
     }
   });
   if (errors.length) return NextResponse.json({ error: "CSV validation failed. No rows were imported.", rowErrors: errors }, { status: 400 });
