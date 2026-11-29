@@ -1,0 +1,36 @@
+name: Staging smoke checks
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "17 8 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cards-staging-smoke
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BASE_URL: https://cards-marketplace-staging.onrender.com
+    steps:
+      - name: Check process health
+        shell: bash
+        run: |
+          response="$(curl --retry 10 --retry-all-errors --retry-delay 15 --max-time 15 --fail --silent --show-error "$BASE_URL/api/health")"
+          printf '%s\n' "$response"
+          node -e 'const value = JSON.parse(process.argv[1]); if (value.status !== "ok") process.exit(1);' "$response"
+
+      - name: Check database readiness
+        shell: bash
+        run: |
+          response="$(curl --retry 10 --retry-all-errors --retry-delay 15 --max-time 15 --fail --silent --show-error "$BASE_URL/api/ready")"
+          printf '%s\n' "$response"
+          node -e 'const value = JSON.parse(process.argv[1]); if (value.status !== "ready" || value.database !== "connected") process.exit(1);' "$response"
