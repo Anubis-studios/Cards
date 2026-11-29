@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 type AdminOrder = {
-  id: string; status: string; total_buyer_pence: number; created_at: string; buyer: { email: string };
+  id: string; status: string; total_buyer_pence: number; created_at: Date; buyer: { email: string };
   order_items: { id: string; product_title_snapshot: string; quantity: number }[];
   refunds: { amount_pence: number }[];
   transfers: { id: string; amount_pence: number; status: string; supplier: { business_name: string } }[];
