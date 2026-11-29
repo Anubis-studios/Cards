@@ -243,6 +243,7 @@ model RefundRecords {
   id                    String   @id @default(cuid())
   order_id              String
   stripe_refund_id      String   @unique
+  idempotency_key       String   @unique
   amount_pence          Int
   reason                String?
   created_at            DateTime @default(now())
