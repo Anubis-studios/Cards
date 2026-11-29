@@ -36,9 +36,9 @@ Open http://localhost:3000. Start local PostgreSQL with `docker compose up -d po
 - Stripe PaymentIntent checkout with stock reservation and multi-supplier fulfilment records.
 - Stripe webhook signature verification, account capability updates and supplier transfer ledger.
 - Admin retry/release of held or failed supplier transfers.
-- Admin full/partial refunds using `reverse_transfer: true`; no Stripe application fee is created.
+- No Stripe application fee is created. Paid-order refunds are currently blocked pending a safe separate-transfer reversal workflow.
 - Guarded, idempotent demo seed script.
-- Customer order history, partial/full admin refunds and supplier/admin dashboards.
+- Customer order history and supplier/admin dashboards.
 - Presigned S3-compatible image uploads and optional Brevo or Resend dispatch emails.
 - Unit tests for integer-safe 13% markup and shipping allocation/bands.
 - CI applies all committed Prisma migrations to an ephemeral PostgreSQL 16 database and runs concurrent authentication rate-limit integration tests.
@@ -99,10 +99,10 @@ This repository is not production-ready merely because the scaffold and routes e
 
 - Finish browser-based end-to-end tests for registration, basket, checkout, supplier portal and admin controls.
 - Add durable product image storage, malware/content validation and image moderation.
-- Add transactional email for order, dispatch, refund and supplier events.
+- Expand transactional email beyond dispatch notifications to order, refund and supplier events.
 - Add database migrations and a real staging PostgreSQL database; do not rely on `db push` for production.
 - Complete browser-based Neon Auth tests for sign-up, OTP verification, sign-in, sign-out, session restoration, password reset and protected routes. The current CI covers the marketplace DB migrations and rate-limit concurrency but does not yet exercise Neon Auth's hosted email delivery.
-- Add automated integration tests for BOLA, stock races, multi-supplier settlement, webhook retries, transfer holds and partial refunds.
+- Expand integration coverage for webhook retries, transfer holds, refund reversals and browser-based buyer/supplier/admin journeys.
 - Reconcile rounding and shipping allocation against an accountant-approved payout policy.
 - Complete UK consumer, marketplace, VAT, agency, privacy, cookie and supplier-contract reviews.
 - Configure custom SMTP for production Neon Auth emails (shared Neon SMTP is development-only), trusted production domains, edge/IP-level rate limiting and abuse controls in the hosting or CDN layer (the application limiter is account-keyed), monitoring, backups, restore rehearsal, secrets and deployment rollback.
