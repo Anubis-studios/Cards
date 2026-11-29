@@ -1,8 +1,8 @@
-import type { NextFetchEvent, NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 import { getNeonAuth } from "@/lib/auth/server";
 
-export default function proxy(request: NextRequest, event: NextFetchEvent) {
-  return getNeonAuth().middleware({ loginUrl: "/login" })(request, event);
+export default function proxy(request: NextRequest) {
+  return getNeonAuth().middleware({ loginUrl: "/login" })(request);
 }
 
 export const config = {
