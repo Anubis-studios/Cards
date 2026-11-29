@@ -21,7 +21,10 @@
     "bcryptjs": "^3.0.2",
     "jose": "^6.1.0",
     "stripe": "^18.5.0",
-    "zod": "^4.1.12"
+    "zod": "^4.1.12",
+    "@aws-sdk/client-s3": "^3.922.0",
+    "@aws-sdk/s3-request-presigner": "^3.922.0",
+    "resend": "^6.4.2"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.1",
