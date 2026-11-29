@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Prisma, ProductType, TCGGame } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import AddToCartButton from "@/components/AddToCartButton";
-import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
