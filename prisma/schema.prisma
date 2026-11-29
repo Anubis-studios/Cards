@@ -1,0 +1,205 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  BUYER
+  SUPPLIER
+  ADMIN
+}
+
+enum TCGGame {
+  POKEMON
+  MAGIC_THE_GATHERING
+  YUGIOH
+  DISNEY_LORCANA
+}
+
+enum SupplierOnboardingStatus {
+  NOT_STARTED
+  PENDING
+  RESTRICTED
+  ACTIVE
+  REJECTED
+  DISABLED
+}
+
+enum ProductType {
+  SINGLE
+  GRADED_SLAB
+  SEALED
+  ACCESSORY
+}
+
+enum CardCondition {
+  NM
+  LP
+  MP
+  HP
+  DMG
+}
+
+enum GradingCompany {
+  PSA
+  BGS
+  CGC
+  ACE
+}
+
+enum OrderStatus {
+  PENDING
+  PAYMENT_PROCESSING
+  PAID
+  PARTIALLY_FULFILLED
+  FULFILLED
+  CANCELLED
+  REFUNDED
+  PARTIALLY_REFUNDED
+  FAILED
+}
+
+enum FulfilmentStatus {
+  PENDING
+  PROCESSING
+  READY_TO_DISPATCH
+  DISPATCHED
+  IN_TRANSIT
+  DELIVERED
+  CANCELLED
+  FAILED
+}
+
+model Users {
+  id            String     @id @default(cuid())
+  email         String     @unique
+  password_hash String?
+  role          UserRole   @default(BUYER)
+  created_at    DateTime   @default(now())
+  updated_at    DateTime   @updatedAt
+
+  supplier      Suppliers?
+  orders        Orders[]   @relation("BuyerOrders")
+}
+
+model Suppliers {
+  id                    String                   @id @default(cuid())
+  user_id               String                   @unique
+  business_name         String
+  slug                  String                   @unique
+  stripe_account_id     String?                  @unique
+  is_active             Boolean                  @default(false)
+  onboarding_status     SupplierOnboardingStatus @default(NOT_STARTED)
+  dispatch_sla_hours    Int                      @default(48)
+  created_at            DateTime                 @default(now())
+  updated_at            DateTime                 @updatedAt
+
+  user                  Users                    @relation(fields: [user_id], references: [id], onDelete: Restrict)
+  offers                SupplierOffers[]
+  fulfilment_orders     FulfilmentOrders[]
+}
+
+model MasterCards {
+  id             String       @id @default(cuid())
+  tcg_game       TCGGame
+  set_code       String
+  card_number    String
+  title          String
+  created_at     DateTime     @default(now())
+
+  offers         SupplierOffers[]
+
+  @@unique([tcg_game, set_code, card_number])
+  @@index([title])
+}
+
+model SupplierOffers {
+  id                    String          @id @default(cuid())
+  supplier_id           String
+  master_card_id        String?
+  product_type          ProductType
+  title                 String
+  supplier_price_pence  Int
+  buyer_price_pence     Int
+  stock_quantity        Int             @default(0)
+  is_active             Boolean         @default(true)
+  condition             CardCondition?
+  finish                String?
+  language              String          @default("EN")
+  grading_company       GradingCompany?
+  grade_score           String?
+  cert_number            String?
+  custom_photos         Json?
+  created_at            DateTime        @default(now())
+  updated_at            DateTime        @updatedAt
+
+  supplier              Suppliers       @relation(fields: [supplier_id], references: [id], onDelete: Restrict)
+  master_card           MasterCards?    @relation(fields: [master_card_id], references: [id], onDelete: SetNull)
+  order_items           OrderItems[]
+
+  @@index([supplier_id, is_active])
+  @@index([product_type, is_active])
+}
+
+model Orders {
+  id                         String          @id @default(cuid())
+  buyer_id                   String
+  status                     OrderStatus     @default(PENDING)
+  total_buyer_pence          Int
+  platform_markup_pence      Int             @default(0)
+  shipping_pence             Int             @default(0)
+  shipping_address           Json
+  stripe_payment_intent_id   String?         @unique
+  transfer_group             String?         @unique
+  created_at                 DateTime        @default(now())
+  updated_at                 DateTime        @updatedAt
+
+  buyer                      Users           @relation("BuyerOrders", fields: [buyer_id], references: [id], onDelete: Restrict)
+  order_items                OrderItems[]
+  fulfilment_orders          FulfilmentOrders[]
+
+  @@index([buyer_id, created_at])
+  @@index([status, created_at])
+}
+
+model OrderItems {
+  id                          String          @id @default(cuid())
+  order_id                    String
+  offer_id                    String
+  quantity                    Int
+  unit_price_pence            Int
+  supplier_unit_price_pence   Int
+  platform_markup_pence       Int
+  product_title_snapshot      String
+  condition_snapshot          String?
+
+  order                       Orders          @relation(fields: [order_id], references: [id], onDelete: Restrict)
+  offer                       SupplierOffers  @relation(fields: [offer_id], references: [id], onDelete: Restrict)
+
+  @@index([order_id])
+  @@index([offer_id])
+}
+
+model FulfilmentOrders {
+  id                 String            @id @default(cuid())
+  order_id           String
+  supplier_id        String
+  status             FulfilmentStatus  @default(PENDING)
+  carrier            String?
+  tracking_number    String?
+  tracking_url       String?
+  dispatched_at      DateTime?
+  delivered_at       DateTime?
+  created_at         DateTime          @default(now())
+  updated_at         DateTime          @updatedAt
+
+  order              Orders            @relation(fields: [order_id], references: [id], onDelete: Restrict)
+  supplier           Suppliers         @relation(fields: [supplier_id], references: [id], onDelete: Restrict)
+
+  @@unique([order_id, supplier_id])
+  @@index([supplier_id, status])
+}
