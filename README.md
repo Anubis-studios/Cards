@@ -26,7 +26,7 @@ Open http://localhost:3000. Start local PostgreSQL with `docker compose up -d po
 
 ## Implemented foundation
 
-- Buyer registration, login, logout and session introspection. Login and registration are protected by atomic PostgreSQL-backed fixed-window limits (10 sign-in attempts per 15 minutes and 3 registrations per hour per normalized email); only SHA-256 identifier digests are stored.
+- Buyer registration, login, logout and session introspection. Login and registration are protected by atomic PostgreSQL-backed fixed-window limits (10 sign-in attempts per 15 minutes and 3 registrations per hour per normalized email); only AUTH_SECRET-keyed HMAC-SHA-256 identifier digests are stored.
 - Supplier application flow with server-side role assignment.
 - Public product listing API with game/type/search/price filters.
 - Supplier-owned inventory creation, editing, CSV import and presigned photo upload; buyer price is calculated as `Math.round(supplierPricePence * 1.13)`.
