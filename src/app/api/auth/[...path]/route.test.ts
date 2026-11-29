@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const postHandler = vi.fn();
+const { postHandler } = vi.hoisted(() => ({ postHandler: vi.fn() }));
 
 vi.mock("@/lib/auth-rate-limit", () => ({
   consumeAuthRateLimit: vi.fn(),
