@@ -47,5 +47,8 @@
     "vitest": "^5.1.2",
     "vite": "^6.4.0"
   },
-  "type": "module"
+  "type": "module",
+  "overrides": {
+    "effect": "^3.22.1"
+  }
 }
