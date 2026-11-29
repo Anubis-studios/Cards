@@ -41,8 +41,15 @@ describe("GitHub Actions OIDC worker authentication", () => {
     expect(await isTrustedGitHubActionsRequest(request())).toBe(false);
   });
 
-  it("rejects tokens from non-main refs or other workflows", async () => {
+  it("accepts the dedicated Stripe recovery workflow on main", async () => {
+    jwtVerify.mockResolvedValue({ payload: { ...trustedClaims, workflow_ref: "Anubis-studios/Cards/.github/workflows/stripe-transfer-recovery.yml@refs/heads/main" } });
+    expect(await isTrustedGitHubActionsRequest(request())).toBe(true);
+  });
+
+  it("rejects tokens from non-main refs or unapproved workflows", async () => {
     jwtVerify.mockResolvedValue({ payload: { ...trustedClaims, ref: "refs/heads/feature" } });
+    expect(await isTrustedGitHubActionsRequest(request())).toBe(false);
+    jwtVerify.mockResolvedValue({ payload: { ...trustedClaims, workflow_ref: "Anubis-studios/Cards/.github/workflows/other.yml@refs/heads/main" } });
     expect(await isTrustedGitHubActionsRequest(request())).toBe(false);
   });
 
