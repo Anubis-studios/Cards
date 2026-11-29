@@ -1,0 +1,41 @@
+name: Sync Neon Auth lockfile
+
+on:
+  push:
+    branches: [integrate/neon-auth]
+    paths:
+      - package.json
+      - package-lock.json
+      - .github/workflows/sync-neon-auth-lockfile.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: neon-auth-lockfile-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Regenerate the committed npm lockfile
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Commit lockfile when changed
+        run: |
+          if git diff --quiet -- package-lock.json; then
+            echo "Lockfile is already synchronized."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git commit -m "chore: sync Neon Auth lockfile"
+          git push
