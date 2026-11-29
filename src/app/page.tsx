@@ -47,10 +47,10 @@ export default function HomePage() {
             <li>✓ Independent multi-vendor marketplace</li>
             <li>✓ Clear condition and product information</li>
             <li>✓ Prices handled in integer GBP pence</li>
-            <li>✓ Supplier fulfilment workflows planned</li>
+            <li>✓ Supplier-managed fulfilment and tracking</li>
           </ul>
           <p className="mt-6 border-t border-white/10 pt-5 text-xs leading-5 text-slate-500">
-            Storefront foundation only. Product listings and checkout are not active yet.
+            Catalogue, basket and checkout workflows are available when the database and payment settings are configured.
           </p>
         </div>
       </section>
@@ -73,7 +73,7 @@ export default function HomePage() {
       <section id="selling" className="mb-10 rounded-3xl border border-violet-300/20 bg-violet-300/[0.06] p-8">
         <h2 className="text-2xl font-semibold">Are you a card seller?</h2>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">
-          Supplier registration, verification and inventory tools will be added in a later implementation phase.
+          Create an account to apply as a seller. Approved suppliers can manage stock, connect Stripe and dispatch orders.
         </p>
       </section>
 
