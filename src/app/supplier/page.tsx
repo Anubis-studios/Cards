@@ -4,6 +4,7 @@ import { UserRole } from "@/generated/prisma/client";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import SupplierPortal from "@/components/SupplierPortal";
+import SignOutButton from "@/components/SignOutButton";
 
 export const dynamic = "force-dynamic";
 
@@ -23,5 +24,5 @@ export default async function SupplierPage() {
     prisma.supplierTransfers.aggregate({ where: { supplier_id: supplier.id, status: "PAID" }, _sum: { amount_pence: true } }),
   ]);
   const portalFulfilments = fulfilments.map((f) => ({ id: f.id, status: f.status, order_id: f.order_id, order: { order_items: f.order.order_items.map((i) => ({ title: i.product_title_snapshot, quantity: i.quantity })) } }));
-  return <main className="mx-auto min-h-screen max-w-6xl px-5 py-8 sm:px-8"><header className="mb-8 flex items-center justify-between border-b border-white/10 pb-5"><div><Link href="/" className="text-sm text-violet-300">← Storefront</Link><h1 className="mt-2 text-3xl font-bold">{supplier.business_name}</h1><p className="mt-1 text-sm text-slate-400">Supplier portal · {supplier.onboarding_status}</p></div><form action="/api/auth/logout" method="post"><button className="text-sm text-slate-400">Sign out</button></form></header><SupplierPortal supplier={supplier} offers={offers} fulfilments={portalFulfilments} netPayoutPence={transfers._sum.amount_pence || 0} /></main>;
+  return <main className="mx-auto min-h-screen max-w-6xl px-5 py-8 sm:px-8"><header className="mb-8 flex items-center justify-between border-b border-white/10 pb-5"><div><Link href="/" className="text-sm text-violet-300">← Storefront</Link><h1 className="mt-2 text-3xl font-bold">{supplier.business_name}</h1><p className="mt-1 text-sm text-slate-400">Supplier portal · {supplier.onboarding_status}</p></div><SignOutButton /></header><SupplierPortal supplier={supplier} offers={offers} fulfilments={portalFulfilments} netPayoutPence={transfers._sum.amount_pence || 0} /></main>;
 }
