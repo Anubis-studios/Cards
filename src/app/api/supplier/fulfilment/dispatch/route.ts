@@ -1,0 +1,51 @@
+import { FulfilmentStatus, UserRole } from "@prisma/client";
+import { z } from "zod";
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { assertSameOrigin, getSession } from "@/lib/auth";
+
+const schema = z.object({
+  fulfilmentId: z.string().min(1),
+  carrier: z.string().trim().min(2).max(60),
+  trackingNumber: z.string().trim().min(4).max(120),
+  trackingUrl: z.string().url().refine((value) => value.startsWith("https://"), "Tracking URL must use HTTPS"),
+});
+
+export async function POST(request: Request) {
+  if (!assertSameOrigin(request)) return NextResponse.json({ error: "Invalid request origin" }, { status: 403 });
+  const session = await getSession();
+  if (!session || session.role !== UserRole.SUPPLIER) return NextResponse.json({ error: "Supplier access required" }, { status: 403 });
+  const parsed = schema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "Provide carrier and valid tracking details." }, { status: 400 });
+
+  const supplier = await prisma.suppliers.findUnique({ where: { user_id: session.id } });
+  if (!supplier || !supplier.is_active || supplier.onboarding_status !== "ACTIVE") return NextResponse.json({ error: "Active supplier account required" }, { status: 403 });
+  const fulfilment = await prisma.fulfilmentOrders.findFirst({
+    where: { id: parsed.data.fulfilmentId, supplier_id: supplier.id },
+    include: { order: { include: { order_items: { where: { offer: { supplier_id: supplier.id } } } } } },
+  });
+  if (!fulfilment) return NextResponse.json({ error: "Fulfilment not found" }, { status: 404 });
+  if (![FulfilmentStatus.PENDING, FulfilmentStatus.READY_TO_DISPATCH, FulfilmentStatus.PROCESSING].includes(fulfilment.status)) {
+    return NextResponse.json({ error: "This fulfilment cannot be dispatched in its current state." }, { status: 409 });
+  }
+
+  const supplierGoodsValue = fulfilment.order.order_items.reduce((sum, item) => sum + item.unit_price_pence * item.quantity, 0);
+  if (supplierGoodsValue >= 15000 && !/insured|special delivery|royal mail special/i.test(parsed.data.carrier)) {
+    return NextResponse.json({ error: "Orders of £150 or more must use an insured delivery service." }, { status: 400 });
+  }
+  if (supplierGoodsValue >= 2000 && !parsed.data.trackingNumber) {
+    return NextResponse.json({ error: "Tracked delivery is required for orders of £20 or more." }, { status: 400 });
+  }
+
+  const updated = await prisma.fulfilmentOrders.update({
+    where: { id: fulfilment.id },
+    data: {
+      status: FulfilmentStatus.DISPATCHED,
+      carrier: parsed.data.carrier,
+      tracking_number: parsed.data.trackingNumber,
+      tracking_url: parsed.data.trackingUrl,
+      dispatched_at: new Date(),
+    },
+  });
+  return NextResponse.json({ fulfilment: updated, notice: "Dispatch recorded. Buyer email notifications are not configured yet." });
+}
