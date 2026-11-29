@@ -9,9 +9,12 @@ const BATCH_SIZE = 10;
 
 function authorized(request: Request) {
   const secret = process.env.CRON_SECRET;
-  const supplied = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "");
-  if (!secret || !supplied || secret.length !== supplied.length) return false;
-  return timingSafeEqual(Buffer.from(secret), Buffer.from(supplied));
+  const supplied = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+  if (!secret || secret.length < 32 || !supplied) return false;
+  const expectedBytes = Buffer.from(secret);
+  const suppliedBytes = Buffer.from(supplied);
+  if (expectedBytes.length !== suppliedBytes.length) return false;
+  return timingSafeEqual(expectedBytes, suppliedBytes);
 }
 
 export async function POST(request: Request) {
