@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Prisma, ProductType, TCGGame } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import AddToCartButton from "@/components/AddToCartButton";
+import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +41,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
     <main className="mx-auto min-h-screen max-w-6xl px-5 py-8 sm:px-8">
       <header className="flex items-center justify-between border-b border-white/10 pb-5">
         <Link href="/" className="text-xl font-semibold">{process.env.NEXT_PUBLIC_STORE_NAME || "Cards Marketplace"}</Link>
-        <Link href="/" className="text-sm text-violet-300">Home</Link>
+        <Link href="/cart" className="text-sm text-violet-300">Basket</Link>
       </header>
       <div className="py-10">
         <p className="text-sm font-semibold uppercase tracking-[0.2em] text-violet-300">Marketplace</p>
@@ -65,7 +67,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
                 <h2 className="mt-3 font-semibold">{item.title}</h2>
                 <p className="mt-2 text-sm text-slate-400">{item.condition || "Product"}{item.grading_company ? ` · ${item.grading_company} ${item.grade_score || ""}` : ""}</p>
                 <p className="mt-4 text-2xl font-bold">£{(item.buyer_price_pence / 100).toFixed(2)}</p>
-                <p className="mt-1 text-xs text-slate-500">Sold by {item.supplier.business_name} · {item.stock_quantity} available</p>
+                <p className="mt-1 text-xs text-slate-500">Sold by {item.supplier.business_name} · {item.stock_quantity} available</p><AddToCartButton offerId={item.id} title={item.title} pricePence={item.buyer_price_pence} />
               </article>
             ))}
           </div>
