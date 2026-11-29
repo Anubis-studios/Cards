@@ -2,14 +2,13 @@
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
 
 export default function LoginPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const router = useRouter();
-  const searchParams = useSearchParams();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -31,7 +30,7 @@ export default function LoginPage() {
         setError("Your email must be verified before you can access the marketplace.");
         return;
       }
-      const destination = searchParams.get("next");
+      const destination = new URLSearchParams(window.location.search).get("next");
       const safeDestination = destination?.startsWith("/") && !destination.startsWith("//") ? destination : null;
       router.push(safeDestination || (result.user.role === "ADMIN" ? "/admin" : result.user.role === "SUPPLIER" ? "/supplier" : "/shop"));
       router.refresh();
