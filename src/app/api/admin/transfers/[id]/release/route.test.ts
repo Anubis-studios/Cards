@@ -21,6 +21,12 @@ import { getStripe } from "@/lib/stripe";
 const sessionMock = vi.mocked(getSession);
 const findTransfer = prisma.supplierTransfers.findUnique as unknown as ReturnType<typeof vi.fn>;
 const updateTransfer = prisma.supplierTransfers.update as unknown as ReturnType<typeof vi.fn>;
+const retrieveIntent = vi.fn();
+const createTransfer = vi.fn();
+const stripeMock = {
+  paymentIntents: { retrieve: retrieveIntent },
+  transfers: { create: createTransfer },
+};
 
 const record = {
   id: "supplier-transfer-test",
@@ -51,6 +57,9 @@ describe("admin supplier transfer release guard", () => {
     vi.clearAllMocks();
     sessionMock.mockResolvedValue({ id: "admin-a", role: "ADMIN" } as never);
     findTransfer.mockResolvedValue(record);
+    retrieveIntent.mockResolvedValue({ latest_charge: "ch_test" });
+    createTransfer.mockResolvedValue({ id: "tr_test_created" });
+    vi.mocked(getStripe).mockReturnValue(stripeMock as never);
   });
 
   it.each(["PARTIALLY_REFUNDED", "REFUNDED", "CANCELLED", "FAILED"])(
@@ -67,4 +76,29 @@ describe("admin supplier transfer release guard", () => {
       expect(updateTransfer).not.toHaveBeenCalled();
     },
   );
+
+  it("uses the same idempotent Stripe request parameters as webhook settlement", async () => {
+    findTransfer.mockResolvedValue({
+      ...record,
+      order: { ...record.order, status: "PAID" },
+    });
+
+    const response = await POST(releaseRequest(), {
+      params: Promise.resolve({ id: "supplier-transfer-test" }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(createTransfer).toHaveBeenCalledWith({
+      amount: 800,
+      currency: "gbp",
+      destination: "acct_test",
+      source_transaction: "ch_test",
+      transfer_group: "order-test",
+      metadata: { orderId: "order-test", supplierId: "supplier-test" },
+    }, { idempotencyKey: "cards-transfer-order-test-supplier-test" });
+    expect(updateTransfer).toHaveBeenCalledWith({
+      where: { id: "supplier-transfer-test" },
+      data: { stripe_transfer_id: "tr_test_created", status: "PAID" },
+    });
+  });
 });
