@@ -1,4 +1,4 @@
-import { CardCondition, GradingCompany, ProductType, TCGGame, UserRole } from "@prisma/client";
+import { CardCondition, GradingCompany, ProductType, TCGGame, UserRole } from "@/generated/prisma/client";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { calculateBuyerPricePence } from "@/lib/money";
