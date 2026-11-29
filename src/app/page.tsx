@@ -19,7 +19,7 @@ export default function HomePage() {
         </Link>
         <nav aria-label="Main navigation" className="flex items-center gap-5 text-sm text-slate-300">
           <Link className="transition hover:text-white" href="/shop">Shop</Link>
-          <Link className="transition hover:text-white" href="/register">Create account</Link><Link className="transition hover:text-white" href="/login">Sign in</Link><Link className="transition hover:text-white" href="/cart">Basket</Link>
+          <Link className="transition hover:text-white" href="/supplier/apply">Sell with us</Link><Link className="transition hover:text-white" href="/register">Join</Link><Link className="transition hover:text-white" href="/login">Sign in</Link><Link className="transition hover:text-white" href="/cart">Basket</Link>
         </nav>
       </header>
 
