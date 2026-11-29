@@ -1,6 +1,7 @@
 import { CardCondition, GradingCompany, ProductType, TCGGame, UserRole } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { calculateBuyerPricePence } from "@/lib/money";
 import { assertSameOrigin, getSession } from "@/lib/auth";
 
 export const runtime = "nodejs";
@@ -103,7 +104,7 @@ export async function POST(request: Request) {
         where: { supplier_id_supplier_sku: { supplier_id: supplier.id, supplier_sku: item.sku } },
         update: {
           master_card_id: masterCardId, product_type: item.type, title: item.title,
-          supplier_price_pence: item.supplierPrice, buyer_price_pence: Math.round(item.supplierPrice * 1.13),
+          supplier_price_pence: item.supplierPrice, buyer_price_pence: calculateBuyerPricePence(item.supplierPrice),
           stock_quantity: item.stock, condition: item.condition, finish: item.finish, language: item.language,
           grading_company: item.grading, grade_score: item.grade, cert_number: item.cert,
           is_active: supplier.is_active && supplier.onboarding_status === "ACTIVE",
