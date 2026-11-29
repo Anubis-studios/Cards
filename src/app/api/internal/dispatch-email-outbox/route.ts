@@ -36,7 +36,7 @@ export async function POST(request: Request) {
     });
     if (!candidate) break;
 
-    const lease = new Date(now.getTime() + 2 * 60 * 1000);
+    const lease = new Date(now.getTime() + 10 * 60 * 1000);
     const claimed = await prisma.dispatchEmailOutbox.updateMany({
       where: {
         id: candidate.id,
