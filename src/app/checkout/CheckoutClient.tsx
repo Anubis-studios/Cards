@@ -50,6 +50,7 @@ function PaymentForm({ orderId, onMessage, onPaid }: { orderId: string; onMessag
 
 export default function CheckoutClient() {
   const { items, clear } = useCart();
+  const router = useRouter();
   const [clientSecret, setClientSecret] = useState("");
   const [orderId, setOrderId] = useState("");
   const [totalBuyerPence, setTotalBuyerPence] = useState<number | null>(null);
@@ -81,7 +82,7 @@ export default function CheckoutClient() {
     const data = await response.json();
     setBusy(false);
     if (response.status === 401) {
-      window.location.href = "/login?next=/checkout";
+      router.push("/login?next=/checkout");
       return;
     }
     if (!response.ok) {
