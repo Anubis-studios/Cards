@@ -66,7 +66,7 @@ jobs:
       - name: Audit dependency tree
         run: |
           npm audit --json > /tmp/npm-audit.json || true
-          node -e "const a=require('/tmp/npm-audit.json'); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(name, v.severity, JSON.stringify(v.fixAvailable));"
+          node -e "const a=require('/tmp/npm-audit.json'); console.log(JSON.stringify({metadata:a.metadata?.vulnerabilities, vulnerabilities:a.vulnerabilities}, null, 2));"
 
       - name: Generate Prisma Client
         run: npx prisma generate
