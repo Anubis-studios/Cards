@@ -16,6 +16,8 @@ The marketplace is deployed to a dedicated **staging** service and its basic dat
 - [x] PR #11 merged: daily and post-main-push GitHub Actions smoke checks for process health and database readiness. CI passed: https://github.com/Anubis-studios/Cards/actions/runs/46234392266
 - [x] PR #13 merged: route-level supplier BOLA/admin-role tests and PostgreSQL stock-race/transaction-rollback integration tests. CI passed: https://github.com/Anubis-studios/Cards/actions/runs/46234750390
 - [x] PR #14 merged: mocked Stripe webhook tests for multi-supplier transfer allocation, duplicate-event handling and invalid signatures. CI passed: https://github.com/Anubis-studios/Cards/actions/runs/46234760247
+- [x] PR #15 merged: image confirmation tests cover supplier-owned object paths, actual JPEG signature, invalid signatures and oversized objects. CI passed: https://github.com/Anubis-studios/Cards/actions/runs/46234910781
+- [x] PR #17 merged: paid-order refunds fail closed until supplier transfer reversals are implemented; payout release is blocked for refunded/cancelled/failed orders. CI passed: https://github.com/Anubis-studios/Cards/actions/runs/46235358610
 - [ ] Complete browser-based auth E2E: registration, email OTP verification, login, logout, session restoration, password reset and protected-route checks.
 - [ ] Verify email delivery end-to-end using a custom SMTP provider. Neon currently uses the shared development sender auth@mail.myneon.app; this is not production-ready.
 - [ ] Configure a durable S3-compatible bucket and test real image upload, retrieval, deletion, access policy, CORS and backup/retention. Neon Storage is not available for this project's London region.
@@ -35,6 +37,8 @@ The marketplace is deployed to a dedicated **staging** service and its basic dat
 - [x] Route-level tests cover supplier ownership/BOLA and admin-role enforcement.
 - [x] PostgreSQL integration tests prove only one concurrent reservation can consume the final stock unit and that a failed multi-item reservation rolls back earlier stock updates.
 - [x] Mocked Stripe webhook tests cover multi-supplier transfer allocation, duplicate-event idempotency and invalid signature rejection.
+- [x] Image upload confirmation tests cover supplier/offer object ownership, file signatures and size enforcement.
+- [x] Refund/payout safety tests prove paid-order refunds are blocked until reversals are supported and refunded/cancelled orders cannot release held supplier funds.
 - [ ] Add Stripe test-mode integration tests for Connect onboarding, checkout, transfer holds/release, refunds and separate-transfer reversals.
 - [ ] Add browser E2E tests for the buyer, supplier and admin journeys after real SMTP is configured.
 - [ ] Re-run the full CI and staging smoke suite on the final release candidate.
@@ -65,7 +69,7 @@ See [UK marketplace launch compliance checklist](./uk-marketplace-launch-complia
 
 The checkout route creates a platform PaymentIntent and the webhook creates **separate transfers** to each supplier, funded from the platform charge. The platform retains the difference between buyer price and supplier price as markup; shipping is allocated to suppliers. No Stripe application fee is created in this model.
 
-The current admin refund route calls the Refunds API with **reverse_transfer: true**. Stripe documents that option as reversing a transfer associated with the charge. This application instead creates independent supplier transfers, so the flag alone is not a sufficient reversal mechanism. The platform must explicitly create reversals against the relevant supplier transfers and reconcile each result. See the [Stripe refund API](https://docs.stripe.com/api/refunds/create), [Stripe transfer reversal API](https://docs.stripe.com/api/transfer_reversals/create) and [separate charges and transfers guide](https://docs.stripe.com/connect/separate-charges-and-transfers).
+The current admin refund endpoint now fails closed with HTTP 409 for paid orders. This is intentional: the previous implementation used **reverse_transfer: true**, but this marketplace creates independent supplier transfers. Stripe documents that the refund option reverses a transfer associated with the charge; it does not replace explicit reversal handling for independently-created transfers. The payout-release endpoint also rejects refunded, cancelled and failed orders. See the [Stripe refund API](https://docs.stripe.com/api/refunds/create), [Stripe transfer reversal API](https://docs.stripe.com/api/transfer_reversals/create) and [separate charges and transfers guide](https://docs.stripe.com/connect/separate-charges-and-transfers).
 
 Before enabling refunds or real payments, decide and implement:
 - How partial refunds are allocated to supplier(s), item(s), shipping and platform markup.
