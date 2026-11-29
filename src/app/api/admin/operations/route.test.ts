@@ -35,9 +35,12 @@ describe("admin operations health summary", () => {
 
   it("returns aggregate queue and order counts without exposing records", async () => {
     sessionMock.mockResolvedValue({ id: "admin", role: "ADMIN" } as never);
-    emailCount.mockImplementation(async (args) => args.where?.status === "FAILED" ? 2 : args.where?.status === "DEAD" ? 1 : 0);
-    transferCount.mockImplementation(async (args) => args.where?.status === "FAILED" ? 3 : args.where?.status === "DEAD" ? 2 : args.where?.status === "HOLD" ? 4 : 0);
-    orderCount.mockImplementation(async (args) => args.where?.status === "PAID" ? 7 : args.where?.status === "PAYMENT_PROCESSING" ? 1 : 0);
+    emailCount.mockImplementation(((args?: { where?: { status?: string } }) =>
+      Promise.resolve(args?.where?.status === "FAILED" ? 2 : args?.where?.status === "DEAD" ? 1 : 0)) as never);
+    transferCount.mockImplementation(((args?: { where?: { status?: string } }) =>
+      Promise.resolve(args?.where?.status === "FAILED" ? 3 : args?.where?.status === "DEAD" ? 2 : args?.where?.status === "HOLD" ? 4 : 0)) as never);
+    orderCount.mockImplementation(((args?: { where?: { status?: string } }) =>
+      Promise.resolve(args?.where?.status === "PAID" ? 7 : args?.where?.status === "PAYMENT_PROCESSING" ? 1 : 0)) as never);
 
     const response = await GET();
     expect(response.status).toBe(200);
