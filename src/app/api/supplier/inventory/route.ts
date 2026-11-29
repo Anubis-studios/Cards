@@ -1,4 +1,4 @@
-import { CardCondition, GradingCompany, ProductType, UserRole } from "@prisma/client";
+import { CardCondition, GradingCompany, ProductType, UserRole } from "@/generated/prisma/client";
 import { z } from "zod";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
