@@ -29,8 +29,12 @@ async function settleOrder(intent: Stripe.PaymentIntent) {
   if (!chargeId) throw new Error("Successful PaymentIntent has no charge to fund supplier transfers");
 
   const stripe = getStripe();
-  for (const [supplierId, group] of groups) {
-    const shippingShare = buyerGoodsTotal > 0 ? Math.round(order.shipping_pence * group.goodsBuyer / buyerGoodsTotal) : 0;
+  let shippingRemaining = order.shipping_pence;
+  const groupEntries = [...groups.entries()];
+  for (let index = 0; index < groupEntries.length; index++) {
+    const [supplierId, group] = groupEntries[index];
+    const shippingShare = index === groupEntries.length - 1 ? shippingRemaining : (buyerGoodsTotal > 0 ? Math.floor(order.shipping_pence * group.goodsBuyer / buyerGoodsTotal) : 0);
+    shippingRemaining -= shippingShare;
     const amount = group.goodsSupplier + shippingShare;
     const existing = await prisma.supplierTransfers.findUnique({ where: { order_id_supplier_id: { order_id: order.id, supplier_id: supplierId } } });
     if (existing?.stripe_transfer_id || existing?.status === "HOLD") continue;
@@ -107,7 +111,7 @@ export async function POST(request: Request) {
   try {
     if (event.type === "payment_intent.succeeded") {
       await settleOrder(event.data.object as Stripe.PaymentIntent);
-    } else if (event.type === "payment_intent.payment_failed" || event.type === "payment_intent.canceled") {
+    } else if (event.type === "payment_intent.canceled") {
       await releaseStock(event.data.object as Stripe.PaymentIntent);
     } else if (event.type === "account.updated") {
       const account = event.data.object as Stripe.Account;
