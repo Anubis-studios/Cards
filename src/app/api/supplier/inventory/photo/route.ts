@@ -35,7 +35,5 @@ export async function POST(request: Request) {
   const command = new PutObjectCommand({ Bucket: storage.bucket, Key: key, ContentType: parsed.data.contentType, ContentLength: parsed.data.size });
   const uploadUrl = await getSignedUrl(storage.client, command, { expiresIn: 300 });
   const publicUrl = `${storage.publicBase}/${key.split("/").map(encodeURIComponent).join("/")}`;
-  const photos = Array.isArray(offer.custom_photos) ? offer.custom_photos.filter((value): value is string => typeof value === "string") : [];
-  await prisma.supplierOffers.update({ where: { id: offer.id }, data: { custom_photos: [...photos, publicUrl] } });
   return NextResponse.json({ uploadUrl, publicUrl, method: "PUT", headers: { "Content-Type": parsed.data.contentType }, expiresInSeconds: 300 });
 }
