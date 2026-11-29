@@ -17,7 +17,7 @@ export default async function SupplierPage() {
     prisma.supplierOffers.findMany({ where: { supplier_id: supplier.id }, orderBy: { updated_at: "desc" } }),
     prisma.fulfilmentOrders.findMany({
       where: { supplier_id: supplier.id, status: { in: ["PENDING", "PROCESSING", "READY_TO_DISPATCH"] } },
-      include: { order: { include: { order_items: { where: { offer: { supplier_id: supplier.id } } } } },
+      include: { order: { include: { order_items: { where: { offer: { supplier_id: supplier.id } } } } } },
       orderBy: { created_at: "asc" },
     }),
     prisma.supplierTransfers.aggregate({ where: { supplier_id: supplier.id, status: "PAID" }, _sum: { amount_pence: true } }),
