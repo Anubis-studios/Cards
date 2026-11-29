@@ -97,6 +97,7 @@ model Suppliers {
   dispatch_sla_hours    Int                      @default(48)
   stripe_charges_enabled Boolean                  @default(false)
   stripe_payouts_enabled Boolean                  @default(false)
+  stripe_transfers_enabled Boolean                @default(false)
   stripe_details_submitted Boolean                @default(false)
   payout_hold           Boolean                   @default(false)
   created_at            DateTime                 @default(now())
@@ -160,6 +161,7 @@ model Orders {
   shipping_address           Json
   stripe_payment_intent_id   String?         @unique
   transfer_group             String?         @unique
+  checkout_key               String?         @unique
   created_at                 DateTime        @default(now())
   updated_at                 DateTime        @updatedAt
 
@@ -167,6 +169,7 @@ model Orders {
   order_items                OrderItems[]
   fulfilment_orders          FulfilmentOrders[]
   transfers                  SupplierTransfers[]
+  refunds                    RefundRecords[]
 
   @@index([buyer_id, created_at])
   @@index([status, created_at])
@@ -233,4 +236,18 @@ model StripeWebhookEvents {
   event_id    String   @unique
   event_type  String
   processed_at DateTime @default(now())
+}
+
+
+model RefundRecords {
+  id                    String   @id @default(cuid())
+  order_id              String
+  stripe_refund_id      String   @unique
+  amount_pence          Int
+  reason                String?
+  created_at            DateTime @default(now())
+
+  order                 Orders   @relation(fields: [order_id], references: [id], onDelete: Restrict)
+
+  @@index([order_id, created_at])
 }
