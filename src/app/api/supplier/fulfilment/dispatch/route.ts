@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     include: { order: { include: { order_items: { where: { offer: { supplier_id: supplier.id } } } } } },
   });
   if (!fulfilment) return NextResponse.json({ error: "Fulfilment not found" }, { status: 404 });
-  if (![FulfilmentStatus.PENDING, FulfilmentStatus.READY_TO_DISPATCH, FulfilmentStatus.PROCESSING].includes(fulfilment.status)) {
+  if (fulfilment.status !== FulfilmentStatus.PENDING && fulfilment.status !== FulfilmentStatus.READY_TO_DISPATCH && fulfilment.status !== FulfilmentStatus.PROCESSING) {
     return NextResponse.json({ error: "This fulfilment cannot be dispatched in its current state." }, { status: 409 });
   }
 
