@@ -4,13 +4,13 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { assertSameOrigin, getSession } from "@/lib/auth";
 import { getStripe } from "@/lib/stripe";
+import { calculateShippingPence } from "@/lib/shipping";
 
 export const runtime = "nodejs";
 
 const schema = z.object({
   checkoutKey: z.string().uuid(),
   items: z.array(z.object({ offerId: z.string().min(1), quantity: z.number().int().min(1).max(10) })).min(1).max(20),
-  shippingPence: z.number().int().min(0).max(100_000),
   shippingAddress: z.object({
     name: z.string().trim().min(2).max(100),
     line1: z.string().trim().min(2).max(120),
@@ -54,7 +54,10 @@ export async function POST(request: Request) {
   const supplierSubtotal = offers.reduce((sum, offer) => sum + offer.buyer_price_pence * quantities.get(offer.id)!, 0);
   const supplierCost = offers.reduce((sum, offer) => sum + offer.supplier_price_pence * quantities.get(offer.id)!, 0);
   const markup = supplierSubtotal - supplierCost;
-  const total = supplierSubtotal + input.shippingPence;
+  let shippingPence: number;
+  try { shippingPence = calculateShippingPence(supplierSubtotal).amountPence; }
+  catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Shipping rates are not configured." }, { status: 503 }); }
+  const total = supplierSubtotal + shippingPence;
   if (total < 50 || total > 10_000_000) return NextResponse.json({ error: "Checkout total is outside supported payment limits." }, { status: 400 });
 
   let order;
@@ -73,7 +76,7 @@ export async function POST(request: Request) {
           status: OrderStatus.PAYMENT_PROCESSING,
           total_buyer_pence: total,
           platform_markup_pence: markup,
-          shipping_pence: input.shippingPence,
+          shipping_pence: shippingPence,
           shipping_address: input.shippingAddress,
           checkout_key: input.checkoutKey,
           transfer_group: undefined,
