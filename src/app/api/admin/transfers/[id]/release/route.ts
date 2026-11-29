@@ -1,4 +1,4 @@
-import { UserRole } from "@/generated/prisma/client";
+import { OrderStatus, UserRole } from "@/generated/prisma/client";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { assertSameOrigin, getSession } from "@/lib/auth";
@@ -14,6 +14,10 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const record = await prisma.supplierTransfers.findUnique({ where: { id }, include: { supplier: true, order: true } });
   if (!record) return NextResponse.json({ error: "Transfer record not found" }, { status: 404 });
   if (record.stripe_transfer_id) return NextResponse.json({ success: true, transferId: record.stripe_transfer_id });
+  const payableStatuses: OrderStatus[] = [OrderStatus.PAID, OrderStatus.PARTIALLY_FULFILLED, OrderStatus.FULFILLED];
+  if (!payableStatuses.includes(record.order.status)) {
+    return NextResponse.json({ error: "Cannot release supplier funds for an order that is not in a payable state." }, { status: 409 });
+  }
   if (record.supplier.payout_hold) return NextResponse.json({ error: "Supplier payouts are on hold." }, { status: 409 });
   if (!record.supplier.stripe_account_id || !record.supplier.stripe_transfers_enabled) return NextResponse.json({ error: "Supplier Stripe transfer capability is not active." }, { status: 409 });
   if (!record.order.stripe_payment_intent_id) return NextResponse.json({ error: "Order has no PaymentIntent." }, { status: 409 });
