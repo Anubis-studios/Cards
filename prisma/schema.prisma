@@ -95,12 +95,17 @@ model Suppliers {
   is_active             Boolean                  @default(false)
   onboarding_status     SupplierOnboardingStatus @default(NOT_STARTED)
   dispatch_sla_hours    Int                      @default(48)
+  stripe_charges_enabled Boolean                  @default(false)
+  stripe_payouts_enabled Boolean                  @default(false)
+  stripe_details_submitted Boolean                @default(false)
+  payout_hold           Boolean                   @default(false)
   created_at            DateTime                 @default(now())
   updated_at            DateTime                 @updatedAt
 
   user                  Users                    @relation(fields: [user_id], references: [id], onDelete: Restrict)
   offers                SupplierOffers[]
   fulfilment_orders     FulfilmentOrders[]
+  transfers             SupplierTransfers[]
 }
 
 model MasterCards {
@@ -161,6 +166,7 @@ model Orders {
   buyer                      Users           @relation("BuyerOrders", fields: [buyer_id], references: [id], onDelete: Restrict)
   order_items                OrderItems[]
   fulfilment_orders          FulfilmentOrders[]
+  transfers                  SupplierTransfers[]
 
   @@index([buyer_id, created_at])
   @@index([status, created_at])
@@ -202,4 +208,29 @@ model FulfilmentOrders {
 
   @@unique([order_id, supplier_id])
   @@index([supplier_id, status])
+}
+
+
+model SupplierTransfers {
+  id                    String   @id @default(cuid())
+  order_id              String
+  supplier_id           String
+  amount_pence          Int
+  stripe_transfer_id    String?  @unique
+  status                String   @default("PENDING")
+  created_at            DateTime @default(now())
+  updated_at            DateTime @updatedAt
+
+  order                 Orders    @relation(fields: [order_id], references: [id], onDelete: Restrict)
+  supplier              Suppliers @relation(fields: [supplier_id], references: [id], onDelete: Restrict)
+
+  @@unique([order_id, supplier_id])
+  @@index([supplier_id, status])
+}
+
+model StripeWebhookEvents {
+  id          String   @id @default(cuid())
+  event_id    String   @unique
+  event_type  String
+  processed_at DateTime @default(now())
 }
