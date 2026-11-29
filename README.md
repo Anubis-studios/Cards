@@ -29,9 +29,9 @@ Open http://localhost:3000.
 - Buyer registration, login, logout and session introspection.
 - Supplier application flow with server-side role assignment.
 - Public product listing API with game/type/search/price filters.
-- Supplier-owned inventory creation and listing; buyer price is calculated as `Math.round(supplierPricePence * 1.13)`.
+- Supplier-owned inventory creation, editing, CSV import and presigned photo upload; buyer price is calculated as `Math.round(supplierPricePence * 1.13)`.
 - Admin supplier approval, disable/enable and payout-hold controls.
-- Supplier dispatch endpoint with tracking URL validation and high-value insured-service rule.
+- Supplier dispatch endpoint with tracking URL validation, high-value insurance confirmation and optional buyer dispatch email.
 - Stripe Connect Express onboarding link generation.
 - Stripe PaymentIntent checkout with stock reservation and multi-supplier fulfilment records.
 - Stripe webhook signature verification, account capability updates and supplier transfer ledger.
@@ -75,13 +75,13 @@ The demo suppliers are marked active for catalogue testing but have no Stripe ac
 
 ## Stripe test setup
 
-Set test-mode values in `.env`, configure `APP_URL`, and register `/api/stripe/webhook` with Stripe CLI or the Stripe Dashboard. Subscribe to `payment_intent.succeeded`, `payment_intent.payment_failed`, `payment_intent.canceled` and `account.updated`. Do not use live keys until the full test suite, refund/transfer reconciliation, legal review and production release gates are complete.
+Set test-mode values in `.env`, configure `APP_URL`, set `SHIPPING_STANDARD_PENCE`, `SHIPPING_TRACKED_PENCE` and `SHIPPING_INSURED_PENCE` as integer pence, and register `/api/stripe/webhook` with Stripe CLI or the Stripe Dashboard. Set `S3_*` values for durable photo uploads and `RESEND_API_KEY` plus `EMAIL_FROM` for dispatch emails. Subscribe to `payment_intent.succeeded`, `payment_intent.payment_failed`, `payment_intent.canceled` and `account.updated`. Do not use live keys until the full test suite, refund/transfer reconciliation, legal review and production release gates are complete.
 
 ## Important limitations / release gates
 
 This repository is not production-ready merely because the scaffold and routes exist. Before accepting real orders:
 
-- Add and test customer-facing login, registration, basket, checkout and supplier/admin portal screens.
+- Finish browser-based end-to-end tests for registration, basket, checkout, supplier portal and admin controls.
 - Add durable product image storage, malware/content validation and image moderation.
 - Add transactional email for order, dispatch, refund and supplier events.
 - Add database migrations and a real staging PostgreSQL database; do not rely on `db push` for production.
