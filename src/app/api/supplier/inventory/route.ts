@@ -2,6 +2,7 @@ import { CardCondition, GradingCompany, ProductType, UserRole } from "@prisma/cl
 import { z } from "zod";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { calculateBuyerPricePence } from "@/lib/money";
 import { assertSameOrigin, getSession } from "@/lib/auth";
 
 const schema = z.object({
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
   if (!supplier) return NextResponse.json({ error: "Supplier profile not found" }, { status: 404 });
 
   const d = parsed.data;
-  const buyerPrice = Math.round(d.supplierPricePence * 1.13);
+  const buyerPrice = calculateBuyerPricePence(d.supplierPricePence);
   const offer = await prisma.supplierOffers.create({
     data: {
       supplier_id: supplier.id,
