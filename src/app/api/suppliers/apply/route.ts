@@ -2,7 +2,7 @@ import { UserRole, SupplierOnboardingStatus } from "@/generated/prisma/client";
 import { z } from "zod";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { assertSameOrigin, createSession, getSession } from "@/lib/auth";
+import { assertSameOrigin, getSession } from "@/lib/auth";
 
 const schema = z.object({
   businessName: z.string().trim().min(2).max(120),
@@ -32,6 +32,5 @@ export async function POST(request: Request) {
       },
     });
   });
-  await createSession({ id: session.id, email: session.email, role: UserRole.SUPPLIER });
   return NextResponse.json({ supplier }, { status: 201 });
 }

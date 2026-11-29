@@ -6,9 +6,9 @@ A UK-focused multi-vendor trading card marketplace foundation for Pokémon TCG, 
 
 - Next.js App Router, React and TypeScript
 - Tailwind CSS
-- Prisma ORM with PostgreSQL
+- Prisma ORM with Neon PostgreSQL
+- Neon Managed Better Auth (email/password, email verification OTP and password-reset OTP)
 - Stripe Connect Express, separate charges and transfers
-- Signed HTTP-only session cookies (HS256 JWT) and bcrypt password hashes
 
 Third-party game names are plain-text category labels only. Do not add third-party logos, character artwork, card scans or protected assets without permission. Store branding is configured with `NEXT_PUBLIC_STORE_NAME`.
 
@@ -16,17 +16,17 @@ Third-party game names are plain-text category labels only. Do not add third-par
 
 1. Install Node.js 20.9 or later and PostgreSQL.
 2. Copy `.env.example` to `.env`.
-3. Set `DATABASE_URL` and a random `AUTH_SECRET` of at least 32 characters.
-4. Run `npm install`.
-5. Run `npx prisma generate`.
-6. Run `npx prisma db push` for a local development database, or `npm run db:migrate:dev` when using versioned migrations.
+3. Set `NEON_AUTH_BASE_URL` to the Cards branch Auth URL and generate `NEON_AUTH_COOKIE_SECRET` with `openssl rand -base64 32`. Keep `AUTH_SECRET` as a separate HMAC key for rate-limit identifiers.
+4. Set `DATABASE_URL` to the pooled `cards_runtime` connection and `DIRECT_URL` to the direct `cards_migrator` connection. For local PostgreSQL, both may point to the local database.
+5. Run `npm ci` and `npx prisma generate`.
+6. Run `npm run db:migrate:deploy` to apply committed migrations.
 7. Run `npm run dev`.
 
-Open http://localhost:3000. Start local PostgreSQL with `docker compose up -d postgres` if you do not already have a database. The CI workflow uses the committed npm lockfile with `npm ci`.
+Open http://localhost:3000. Start local PostgreSQL with `docker compose up -d postgres` if using a local database. Neon Auth requires a reachable Cards Auth URL; the example environment is prefilled with the dedicated Cards project endpoint.
 
 ## Implemented foundation
 
-- Buyer registration, login, logout and session introspection. Login and registration are protected by atomic PostgreSQL-backed fixed-window limits (10 sign-in attempts per 15 minutes and 3 registrations per hour per normalized email); only AUTH_SECRET-keyed HMAC-SHA-256 identifier digests are stored.
+- Neon Managed Better Auth for registration, login, logout, verified-email sessions, email OTP verification and password-reset OTP. Marketplace roles remain in `Users`; verified Neon identities are linked by `auth_user_id`, and server-side role checks continue to use the marketplace database. Login and registration remain protected by atomic PostgreSQL-backed fixed-window limits (10 sign-in attempts per 15 minutes and 3 registrations per hour per normalized email); only AUTH_SECRET-keyed HMAC-SHA-256 identifier digests are stored.
 - Supplier application flow with server-side role assignment.
 - Public product listing API with game/type/search/price filters.
 - Supplier-owned inventory creation, editing, CSV import and presigned photo upload; buyer price is calculated as `Math.round(supplierPricePence * 1.13)`.
@@ -47,9 +47,8 @@ Open http://localhost:3000. Start local PostgreSQL with `docker compose up -d po
 
 | Method | Route | Access |
 |---|---|---|
-| POST | `/api/auth/register` | Public buyer registration |
-| POST | `/api/auth/login` | Public |
-| POST | `/api/auth/logout` | Signed-in session |
+| GET/POST/PUT/PATCH/DELETE | `/api/auth/*` | Neon Managed Better Auth proxy |
+| POST | `/api/auth/logout` | Signed-in session (compatibility endpoint) |
 | GET | `/api/auth/me` | Session introspection |
 | POST | `/api/suppliers/apply` | Buyer |
 | GET | `/account/orders` | Signed-in buyer |
@@ -72,7 +71,7 @@ Mutating browser routes require a same-origin request. Session cookies are HTTP-
 
 ## Database migrations
 
-Prisma 7 is configured through `prisma.config.ts` and uses the PostgreSQL driver adapter. Versioned SQL migrations are committed under `prisma/migrations/`, including the initial marketplace schema and the authentication rate-limit table. CI verifies that migration files are present; it does not write to the repository. Use `npm run db:migrate:dev` only against a disposable development database and `npm run db:migrate:deploy` for staging/production after review. Do not use `db push` against production.
+Prisma 7 is configured through `prisma.config.ts` and uses the PostgreSQL driver adapter. Versioned SQL migrations are committed under `prisma/migrations/`, including the initial marketplace schema, authentication rate-limit table and nullable unique Neon Auth identity link. CI verifies that migration files are present; it does not write to the repository. Use `npm run db:migrate:dev` only against a disposable development database and `npm run db:migrate:deploy` for staging/production after review. Do not use `db push` against production.
 
 ## Docker deployment
 
@@ -102,10 +101,11 @@ This repository is not production-ready merely because the scaffold and routes e
 - Add durable product image storage, malware/content validation and image moderation.
 - Add transactional email for order, dispatch, refund and supplier events.
 - Add database migrations and a real staging PostgreSQL database; do not rely on `db push` for production.
-- Add automated integration tests for auth, BOLA, stock races, multi-supplier settlement, webhook retries, transfer holds and partial refunds.
+- Complete browser-based Neon Auth tests for sign-up, OTP verification, sign-in, sign-out, session restoration, password reset and protected routes. The current CI covers the marketplace DB migrations and rate-limit concurrency but does not yet exercise Neon Auth's hosted email delivery.
+- Add automated integration tests for BOLA, stock races, multi-supplier settlement, webhook retries, transfer holds and partial refunds.
 - Reconcile rounding and shipping allocation against an accountant-approved payout policy.
 - Complete UK consumer, marketplace, VAT, agency, privacy, cookie and supplier-contract reviews.
-- Configure edge/IP-level rate limiting and abuse controls in the hosting or CDN layer (the application limiter is account-keyed), monitoring, backups, restore rehearsal, secrets and deployment rollback.
-- Review npm audit findings and pin dependencies with a committed lockfile.
+- Configure custom SMTP for production Neon Auth emails (shared Neon SMTP is development-only), trusted production domains, edge/IP-level rate limiting and abuse controls in the hosting or CDN layer (the application limiter is account-keyed), monitoring, backups, restore rehearsal, secrets and deployment rollback.
+- Review npm audit findings and keep dependencies pinned in the committed lockfile.
 
 No live Stripe keys, paid services or production infrastructure are included or activated by this repository.

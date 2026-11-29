@@ -1,51 +1,51 @@
-import { SignJWT, jwtVerify } from "jose";
-import { cookies } from "next/headers";
 import { UserRole } from "@/generated/prisma/client";
-
-const COOKIE_NAME = "cards_session";
-const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
-
-function secretKey() {
-  const secret = process.env.AUTH_SECRET;
-  if (!secret || secret.length < 32) {
-    throw new Error("AUTH_SECRET must be configured with at least 32 characters.");
-  }
-  return new TextEncoder().encode(secret);
-}
+import { prisma } from "@/lib/prisma";
+import { getNeonAuth } from "@/lib/auth/server";
 
 export type SessionUser = { id: string; email: string; role: UserRole };
 
-export async function createSession(user: SessionUser) {
-  const token = await new SignJWT({ email: user.email, role: user.role })
-    .setProtectedHeader({ alg: "HS256" })
-    .setSubject(user.id)
-    .setIssuedAt()
-    .setExpirationTime(`${SESSION_TTL_SECONDS}s`)
-    .sign(secretKey());
-
-  const jar = await cookies();
-  jar.set(COOKIE_NAME, token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: SESSION_TTL_SECONDS,
-  });
-}
-
-export async function destroySession() {
-  const jar = await cookies();
-  jar.set(COOKIE_NAME, "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 0 });
-}
-
+/**
+ * Neon Auth owns credentials and sessions. The marketplace Users row remains
+ * authoritative for BUYER/SUPPLIER/ADMIN authorization and all business FKs.
+ * Only verified Neon identities are linked to marketplace accounts.
+ */
 export async function getSession(): Promise<SessionUser | null> {
-  const token = (await cookies()).get(COOKIE_NAME)?.value;
-  if (!token) return null;
   try {
-    const { payload } = await jwtVerify(token, secretKey());
-    if (!payload.sub || typeof payload.email !== "string" || !Object.values(UserRole).includes(payload.role as UserRole)) return null;
-    return { id: payload.sub, email: payload.email, role: payload.role as UserRole };
+    const { data, error } = await getNeonAuth().getSession();
+    const identity = data?.user;
+    if (error || !identity?.id || !identity.email || !identity.emailVerified) return null;
+
+    const linked = await prisma.users.findUnique({
+      where: { auth_user_id: identity.id },
+      select: { id: true, email: true, role: true },
+    });
+    if (linked) {
+      if (linked.email.toLowerCase() !== identity.email.toLowerCase()) return null;
+      return linked;
+    }
+
+    const normalizedEmail = identity.email.toLowerCase();
+    const existing = await prisma.users.findUnique({
+      where: { email: normalizedEmail },
+      select: { id: true, email: true, role: true, auth_user_id: true },
+    });
+
+    if (existing?.auth_user_id && existing.auth_user_id !== identity.id) return null;
+
+    const marketplaceUser = existing
+      ? await prisma.users.update({
+          where: { id: existing.id },
+          data: { auth_user_id: identity.id },
+          select: { id: true, email: true, role: true },
+        })
+      : await prisma.users.create({
+          data: { email: normalizedEmail, auth_user_id: identity.id, role: UserRole.BUYER },
+          select: { id: true, email: true, role: true },
+        });
+
+    return marketplaceUser;
   } catch {
+    // A missing Auth configuration or an upstream Auth failure is fail-closed.
     return null;
   }
 }
