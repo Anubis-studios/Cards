@@ -226,6 +226,10 @@ model SupplierTransfers {
   amount_pence          Int
   stripe_transfer_id    String?  @unique
   status                String   @default("PENDING")
+  transfer_attempts     Int      @default(0)
+  transfer_next_attempt_at DateTime @default(now())
+  transfer_locked_until DateTime?
+  transfer_last_error   String?
   created_at            DateTime @default(now())
   updated_at            DateTime @updatedAt
 

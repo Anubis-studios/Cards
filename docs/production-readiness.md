@@ -32,7 +32,7 @@ The marketplace is deployed to a dedicated **staging** service and its basic dat
 - [ ] Add malware scanning, full image decoding/content moderation and a copyright/IP complaint process. Signature validation is not a substitute for those controls.
 - [ ] Configure Stripe test mode and complete Connect onboarding, PaymentIntent checkout, webhook replay/retry, multi-supplier transfers, payout holds, full/partial refunds and reconciliation.
 - [ ] Design and implement separate-charge/transfer refund recovery. The current refund route's reverse_transfer flag does not reverse the app's independently created supplier transfers; explicit transfer reversals and an allocation/failure policy are required.
-- [ ] Extend durable asynchronous processing beyond dispatch email to Stripe settlement, supplier-transfer reconciliation and failed transfer-reversal retries. Stripe webhook retries now cover transient synchronous transfer failures, but Stripe's retry window is finite and is not a substitute for durable reconciliation.
+- [x] Add a durable supplier-transfer recovery worker with database leases, bounded exponential retries, dead-letter state, supplier capability/payout-hold checks, and an OIDC-authenticated five-minute GitHub Actions schedule. This recovers failed webhook transfers after Stripe webhook retries are exhausted; it does not replace live Stripe test-mode verification or refund reversals. Stripe webhook retries now cover transient synchronous transfer failures, but Stripe's retry window is finite and is not a substitute for durable reconciliation.
 - [ ] Add operational monitoring/alerting for outbox backlog, failed attempts and `DEAD` jobs; confirm a real provider-delivered message after SMTP/API credentials are configured.
 - [ ] Add edge/IP-level rate limiting, abuse detection, audit logs, monitoring, alerting and log retention.
 - [ ] Complete fulfilment lifecycle, delivery tracking, returns, dispute and counterfeit case management.
@@ -49,7 +49,7 @@ The marketplace is deployed to a dedicated **staging** service and its basic dat
 - [x] Brevo dispatch email tests cover provider configuration, sender parsing, API request construction and safe failure handling.
 - [x] Image upload confirmation tests cover supplier/offer object ownership, file signatures and size enforcement.
 - [x] Refund/payout safety tests prove paid-order refunds are blocked until reversals are supported and refunded/cancelled orders cannot release held supplier funds.
-- [ ] Add Stripe test-mode integration tests for Connect onboarding, checkout, transfer holds/release, refunds and separate-transfer reversals.
+- [ ] Add Stripe test-mode integration tests for Connect onboarding, checkout, transfer holds/release, refunds and separate-transfer reversals. The new recovery worker currently has mocked Stripe route tests only.
 - [ ] Add browser E2E tests for the buyer, supplier and admin journeys after real SMTP is configured.
 - [ ] Re-run the full CI and staging smoke suite on the final release candidate.
 
