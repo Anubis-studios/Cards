@@ -18,7 +18,8 @@ export default function SupplierPortal({ supplier, offers, fulfilments, netPayou
   }
   async function addOffer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setMessage("");
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     const body = {
       title: form.get("title"),
       productType: form.get("productType"),
@@ -29,7 +30,7 @@ export default function SupplierPortal({ supplier, offers, fulfilments, netPayou
     const r = await fetch("/api/supplier/inventory", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const data = await r.json(); setBusy(false);
     setMessage(r.ok ? "Inventory item created. Refresh to see it." : data.error || "Could not create inventory item.");
-    if (r.ok) event.currentTarget.reset();
+    if (r.ok) formElement.reset();
   }
   async function uploadCsv(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setMessage("");
