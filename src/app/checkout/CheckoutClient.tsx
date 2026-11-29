@@ -21,7 +21,7 @@ function PaymentForm({ orderId, onMessage, onPaid }: { orderId: string; onMessag
     const result = await stripe.confirmPayment({ elements, confirmParams: { return_url: `${window.location.origin}/checkout/complete?order=${encodeURIComponent(orderId)}` }, redirect: "if_required" });
     setBusy(false);
     if (result.error) { onMessage(result.error.message || "Payment could not be completed."); return; }
-    if (result.paymentIntent?.status === "succeeded" || result.paymentIntent?.status === "processing") { onPaid(); router.push(`/checkout/complete?order=${encodeURIComponent(orderId)}`);
+    if (result.paymentIntent?.status === "succeeded" || result.paymentIntent?.status === "processing") { onPaid(); router.push(`/checkout/complete?order=${encodeURIComponent(orderId)}`); }
   }
   return <form onSubmit={pay} className="mt-6 space-y-5"><PaymentElement /><button disabled={!stripe || busy} className="w-full rounded-xl bg-violet-300 px-5 py-3 font-semibold text-slate-950 disabled:opacity-50">{busy ? "Processing…" : "Pay securely"}</button></form>;
 }
