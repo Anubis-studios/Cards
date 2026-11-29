@@ -91,7 +91,7 @@ The demo suppliers are marked active for catalogue testing but have no Stripe ac
 
 ## Stripe test setup
 
-Set test-mode values in `.env`, configure `APP_URL`, set `SHIPPING_STANDARD_PENCE`, `SHIPPING_TRACKED_PENCE` and `SHIPPING_INSURED_PENCE` as integer pence, and register `/api/stripe/webhook` with Stripe CLI or the Stripe Dashboard. Set `S3_*` values for durable photo uploads and `BREVO_API_KEY` plus `EMAIL_FROM` for Brevo dispatch emails (or `RESEND_API_KEY` as a fallback). Subscribe to `payment_intent.succeeded`, `payment_intent.payment_failed`, `payment_intent.canceled` and `account.updated`. Do not use live keys until the full test suite, refund/transfer reconciliation, legal review and production release gates are complete.
+Set test-mode values in `.env`, configure `APP_URL`, set `SHIPPING_STANDARD_PENCE`, `SHIPPING_TRACKED_PENCE` and `SHIPPING_INSURED_PENCE` as integer pence, and register `/api/stripe/webhook` with Stripe CLI or the Stripe Dashboard. Set `S3_*` values for durable photo uploads and `BREVO_API_KEY` plus `EMAIL_FROM` for Brevo dispatch emails (or `RESEND_API_KEY` as a fallback). Neon Auth uses a separate SMTP configuration; the Brevo SMTP login/key and a verified sender domain are required to replace Neon’s shared development sender. Subscribe to `payment_intent.succeeded`, `payment_intent.payment_failed`, `payment_intent.canceled` and `account.updated`. Do not use live keys until the full test suite, refund/transfer reconciliation, legal review and production release gates are complete.
 
 ## Important limitations / release gates
 
@@ -109,3 +109,17 @@ This repository is not production-ready merely because the scaffold and routes e
 - Review npm audit findings and keep dependencies pinned in the committed lockfile.
 
 No live Stripe keys, paid services or production infrastructure are included or activated by this repository.
+
+
+## Staging status and release gates
+
+The staging service is deployed and the automated smoke workflow has verified both /api/health and /api/ready, including a successful PostgreSQL connection. This does not mean the marketplace is production-ready.
+
+Current limitations:
+- Neon Auth email/password and OTP features are configured, but the shared Neon sender is development-only. Brevo API support is implemented for dispatch emails; Brevo SMTP credentials and a verified sender domain are still required for real authentication email delivery.
+- Image ownership, size and byte-signature validation are implemented and tested, but no S3-compatible bucket is configured yet. Actual uploads and public image access are not verified.
+- Stripe test credentials and Connect account are not configured. No real or test payments have been run.
+- Paid-order refunds are deliberately blocked until explicit supplier transfer reversals, partial-refund allocation and insufficient-balance recovery are implemented.
+- Shipping rates, backup/restore rehearsal, monitoring/alerting, fulfilment/returns workflows and UK legal/tax sign-off remain release gates.
+
+See [docs/production-readiness.md](./docs/production-readiness.md) and [docs/uk-marketplace-launch-compliance.md](./docs/uk-marketplace-launch-compliance.md) for the evidence checklist.
