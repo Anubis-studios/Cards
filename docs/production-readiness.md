@@ -19,13 +19,15 @@ The marketplace is deployed to a dedicated **staging** service and its basic dat
 - [x] PR #15 merged: image confirmation tests cover supplier-owned object paths, actual JPEG signature, invalid signatures and oversized objects. CI passed: https://github.com/Anubis-studios/Cards/actions/runs/46234910781
 - [x] PR #17 merged: paid-order refunds fail closed until supplier transfer reversals are implemented; payout release is blocked for refunded/cancelled/failed orders. CI passed: https://github.com/Anubis-studios/Cards/actions/runs/46235358610
 - [x] PR #18 merged: Brevo transactional API support added for dispatch notifications, with Resend fallback and mocked delivery tests. CI passed: https://github.com/Anubis-studios/Cards/actions/runs/46235431590
+- [x] PR #22 merged: product search validates pagination and integer-pence price filters; CI passed: https://github.com/Anubis-studios/Cards/actions/runs/46242780914
+- [x] PR #23 merged: failed or unavailable supplier transfers now leave the Stripe webhook unacknowledged with HTTP 500 so Stripe can retry; existing transfer IDs and stable Stripe idempotency keys protect successful transfers during replay. CI passed: https://github.com/Anubis-studios/Cards/actions/runs/46243801319
 - [ ] Complete browser-based auth E2E: registration, email OTP verification, login, logout, session restoration, password reset and protected-route checks.
 - [ ] Verify email delivery end-to-end using Brevo. Neon Auth currently uses the shared development sender auth@mail.myneon.app; replace it with Brevo SMTP only after a sender domain and SMTP credentials are verified.
 - [ ] Configure a durable S3-compatible bucket and test real image upload, retrieval, deletion, access policy, CORS and backup/retention. Neon Storage is not available for this project's London region.
 - [ ] Add malware scanning, full image decoding/content moderation and a copyright/IP complaint process. Signature validation is not a substitute for those controls.
 - [ ] Configure Stripe test mode and complete Connect onboarding, PaymentIntent checkout, webhook replay/retry, multi-supplier transfers, payout holds, full/partial refunds and reconciliation.
 - [ ] Design and implement separate-charge/transfer refund recovery. The current refund route's reverse_transfer flag does not reverse the app's independently created supplier transfers; explicit transfer reversals and an allocation/failure policy are required.
-- [ ] Add a reliable asynchronous outbox/job mechanism for webhook settlement retries, notification delivery, transfer reconciliation and failed transfer-reversal retries.
+- [ ] Add a durable asynchronous outbox/job mechanism for webhook settlement, notification delivery, transfer reconciliation and failed transfer-reversal retries. Stripe webhook retries now cover transient synchronous transfer failures, but Stripe's retry window is finite and is not a substitute for durable reconciliation.
 - [ ] Add edge/IP-level rate limiting, abuse detection, audit logs, monitoring, alerting and log retention.
 - [ ] Complete fulfilment lifecycle, delivery tracking, returns, dispute and counterfeit case management.
 - [ ] Complete backup scheduling, encrypted offsite copies, checksum verification, isolated restore rehearsal and rollback rehearsal.
