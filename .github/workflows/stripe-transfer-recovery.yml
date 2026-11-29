@@ -18,7 +18,7 @@ concurrency:
 jobs:
   recover:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Wait for the exact main commit to become live on staging
         shell: bash
