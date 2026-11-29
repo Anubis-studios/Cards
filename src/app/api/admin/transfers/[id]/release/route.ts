@@ -32,7 +32,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     destination: record.supplier.stripe_account_id,
     source_transaction: chargeId,
     transfer_group: record.order_id,
-    metadata: { orderId: record.order_id, supplierId: record.supplier_id, manuallyReleasedBy: session.id },
+    // Keep these parameters identical to the webhook settlement path. Stripe
+    // rejects reuse of an idempotency key when request parameters differ.
+    metadata: { orderId: record.order_id, supplierId: record.supplier_id },
   }, { idempotencyKey: `cards-transfer-${record.order_id}-${record.supplier_id}` });
   await prisma.supplierTransfers.update({ where: { id }, data: { stripe_transfer_id: transfer.id, status: "PAID" } });
   return NextResponse.json({ success: true, transferId: transfer.id });
