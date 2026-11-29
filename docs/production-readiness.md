@@ -9,7 +9,7 @@ The repository is a functional implementation baseline, not an approved live mar
 - [ ] Create versioned Prisma migrations from the final schema; deploy migrations using a least-privilege migration role.
 - [ ] Provision separate staging and production PostgreSQL databases with backups and a successful restore rehearsal.
 - [ ] Add integration tests using disposable PostgreSQL and Stripe test mode for registration, supplier ownership/BOLA, stock contention, multi-vendor orders, webhook retries, transfer holds, and full/partial refunds.
-- [ ] Add rate limiting, login abuse detection, email verification, password reset, account recovery, audit logs and security monitoring.
+- [x] Add database-backed account-keyed login and registration rate limits (10 login attempts per 15 minutes; 3 registrations per hour per normalized email; hashed identifiers; atomic PostgreSQL upsert).\n- [ ] Add edge/IP-level rate limiting, login abuse detection, email verification, password reset, account recovery, audit logs and security monitoring.
 - [ ] Add a reliable asynchronous job/outbox mechanism for webhook settlement retries, notification delivery and transfer reconciliation.
 - [ ] Validate uploaded image bytes, scan for malware, enforce moderation and configure private bucket policy / public CDN access intentionally.
 - [ ] Add fulfilment lifecycle reconciliation, delivery tracking and customer returns workflow.
