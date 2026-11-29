@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 const categories = [
   { name: "Pokémon TCG", detail: "Singles, graded cards and sealed products" },
   { name: "Magic: The Gathering", detail: "Singles, decks and sealed products" },
@@ -12,9 +14,9 @@ export default function HomePage() {
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-6xl flex-col px-5 py-8 sm:px-8">
       <header className="flex items-center justify-between gap-4 border-b border-white/10 pb-6">
-        <a href="/" className="text-xl font-semibold tracking-tight">
+        <Link href="/" className="text-xl font-semibold tracking-tight">
           {storeName}
-        </a>
+        </Link>
         <nav aria-label="Main navigation" className="flex items-center gap-5 text-sm text-slate-300">
           <a className="transition hover:text-white" href="#categories">Shop</a>
           <a className="transition hover:text-white" href="#selling">Sell with us</a>
