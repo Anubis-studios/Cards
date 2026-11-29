@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
   group: cards-dispatch-email-outbox
@@ -16,20 +17,22 @@ jobs:
   deliver:
     runs-on: ubuntu-latest
     steps:
-      - name: Require staging worker configuration
-        env:
-          STAGING_APP_URL: ${{ secrets.STAGING_APP_URL }}
-          STAGING_CRON_SECRET: ${{ secrets.STAGING_CRON_SECRET }}
+      - name: Request a GitHub Actions OIDC token
+        id: oidc
+        shell: bash
         run: |
-          test -n "$STAGING_APP_URL" || { echo "Missing STAGING_APP_URL repository secret"; exit 1; }
-          test -n "$STAGING_CRON_SECRET" || { echo "Missing STAGING_CRON_SECRET repository secret"; exit 1; }
+          token="$(curl --fail-with-body --silent --show-error \
+            --header "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=cards-marketplace-staging" | jq -r '.value')"
+          test -n "$token" && test "$token" != "null"
+          echo "::add-mask::$token"
+          echo "token=$token" >> "$GITHUB_OUTPUT"
       - name: Process pending dispatch notifications
         env:
-          STAGING_APP_URL: ${{ secrets.STAGING_APP_URL }}
-          STAGING_CRON_SECRET: ${{ secrets.STAGING_CRON_SECRET }}
+          OIDC_TOKEN: ${{ steps.oidc.outputs.token }}
         run: |
           curl --fail-with-body --silent --show-error \
             --retry 2 --retry-delay 5 --retry-all-errors \
             --request POST \
-            --header "Authorization: Bearer $STAGING_CRON_SECRET" \
-            "$STAGING_APP_URL/api/internal/dispatch-email-outbox"
+            --header "Authorization: Bearer $OIDC_TOKEN" \
+            "https://cards-marketplace-staging.onrender.com/api/internal/dispatch-email-outbox"

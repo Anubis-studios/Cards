@@ -1,25 +1,15 @@
-import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendDispatchEmail } from "@/lib/email";
+import { isTrustedGitHubActionsRequest } from "@/lib/github-actions-auth";
 
 export const runtime = "nodejs";
 const MAX_ATTEMPTS = 12;
 const BATCH_SIZE = 10;
 
-function authorized(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  const supplied = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
-  if (!secret || secret.length < 32 || !supplied) return false;
-  const expectedBytes = Buffer.from(secret);
-  const suppliedBytes = Buffer.from(supplied);
-  if (expectedBytes.length !== suppliedBytes.length) return false;
-  return timingSafeEqual(expectedBytes, suppliedBytes);
-}
 
 export async function POST(request: Request) {
-  if (!process.env.CRON_SECRET) return NextResponse.json({ error: "Worker is not configured" }, { status: 503 });
-  if (!authorized(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!await isTrustedGitHubActionsRequest(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   let sent = 0;
   let deferred = 0;

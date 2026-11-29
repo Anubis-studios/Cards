@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { findFirst, updateMany, findUnique, update, sendDispatchEmail } = vi.hoisted(() => ({
+const { findFirst, updateMany, findUnique, update, sendDispatchEmail, isTrustedGitHubActionsRequest } = vi.hoisted(() => ({
   findFirst: vi.fn(),
   updateMany: vi.fn(),
   findUnique: vi.fn(),
   update: vi.fn(),
   sendDispatchEmail: vi.fn(),
+  isTrustedGitHubActionsRequest: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -15,20 +16,21 @@ vi.mock("@/lib/prisma", () => ({
 }));
 
 vi.mock("@/lib/email", () => ({ sendDispatchEmail }));
+vi.mock("@/lib/github-actions-auth", () => ({ isTrustedGitHubActionsRequest }));
 
 import { POST } from "./route";
 
-function request(secret = "test-cron-secret-value-that-is-at-least-32-bytes-long") {
+function request() {
   return new Request("http://localhost/api/internal/dispatch-email-outbox", {
     method: "POST",
-    headers: { authorization: `Bearer ${secret}` },
+    headers: {},
   });
 }
 
 describe("dispatch email outbox worker", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    process.env.CRON_SECRET = "test-cron-secret-value-that-is-at-least-32-bytes-long";
+    isTrustedGitHubActionsRequest.mockResolvedValue(true);
     findFirst.mockResolvedValue(null);
     updateMany.mockResolvedValue({ count: 1 });
     findUnique.mockResolvedValue({
@@ -46,7 +48,8 @@ describe("dispatch email outbox worker", () => {
   });
 
   it("rejects requests without the worker secret", async () => {
-    const response = await POST(request("wrong-secret"));
+    isTrustedGitHubActionsRequest.mockResolvedValue(false);
+    const response = await POST(request());
     expect(response.status).toBe(401);
     expect(findFirst).not.toHaveBeenCalled();
   });
