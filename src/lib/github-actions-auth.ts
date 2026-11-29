@@ -11,9 +11,14 @@ export async function isTrustedGitHubActionsRequest(request: Request): Promise<b
 
   try {
     const { payload } = await jwtVerify(token, jwks, { issuer, audience });
+    const trustedWorkflows = new Set([
+      "Anubis-studios/Cards/.github/workflows/dispatch-email-outbox.yml@refs/heads/main",
+      "Anubis-studios/Cards/.github/workflows/stripe-transfer-recovery.yml@refs/heads/main",
+    ]);
     return payload.repository === "Anubis-studios/Cards"
       && payload.ref === "refs/heads/main"
-      && payload.workflow_ref === "Anubis-studios/Cards/.github/workflows/dispatch-email-outbox.yml@refs/heads/main";
+      && typeof payload.workflow_ref === "string"
+      && trustedWorkflows.has(payload.workflow_ref);
   } catch {
     return false;
   }
