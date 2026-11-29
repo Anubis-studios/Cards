@@ -22,7 +22,7 @@ Third-party game names are plain-text category labels only. Do not add third-par
 6. Run `npx prisma db push` for a local development database.
 7. Run `npm run dev`.
 
-Open http://localhost:3000. The CI workflow creates and commits `package-lock.json` on the first main-branch push, then uses `npm ci` for subsequent runs.
+Open http://localhost:3000. Start local PostgreSQL with `docker compose up -d postgres` if you do not already have a database. The CI workflow uses the committed npm lockfile with `npm ci`.
 
 ## Implemented foundation
 
@@ -69,7 +69,7 @@ Open http://localhost:3000. The CI workflow creates and commits `package-lock.js
 
 Mutating browser routes require a same-origin request. Session cookies are HTTP-only, SameSite=Lax and Secure in production. Admin accounts are never self-registered; provision the first admin securely through a controlled database operation or the guarded seed.
 
-## Demo seed
+## Docker deployment\n\nThe repository includes a non-root multi-stage Dockerfile using Next.js standalone output. Build with `docker build -t cards-marketplace .` and run with the required environment variables. `/api/health` is a process health check and `/api/ready` verifies PostgreSQL connectivity for a deployment readiness probe. The included `docker-compose.yml` only provides a local development PostgreSQL service.\n\n## Demo seed
 
 The seed is deliberately disabled unless `ALLOW_DEMO_SEED=true`, `NODE_ENV` is not production, and both `SEED_ADMIN_PASSWORD` and `SEED_DEMO_PASSWORD` are unique passwords of at least 16 characters.
 
