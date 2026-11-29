@@ -50,7 +50,7 @@ async function settleOrder(intent: Stripe.PaymentIntent) {
         create: { order_id: order.id, supplier_id: supplierId, amount_pence: amount, status: "FAILED" },
         update: { amount_pence: amount, status: "FAILED" },
       });
-      continue;
+      throw new Error(`Supplier ${supplierId} is not ready to receive its transfer.`);
     }
     try {
       const transfer = await stripe.transfers.create({
@@ -66,12 +66,16 @@ async function settleOrder(intent: Stripe.PaymentIntent) {
         create: { order_id: order.id, supplier_id: supplierId, amount_pence: amount, stripe_transfer_id: transfer.id, status: "PAID" },
         update: { amount_pence: amount, stripe_transfer_id: transfer.id, status: "PAID" },
       });
-    } catch {
+    } catch (error) {
       await prisma.supplierTransfers.upsert({
         where: { order_id_supplier_id: { order_id: order.id, supplier_id: supplierId } },
         create: { order_id: order.id, supplier_id: supplierId, amount_pence: amount, status: "FAILED" },
         update: { amount_pence: amount, status: "FAILED" },
       });
+      // Do not acknowledge the webhook while any supplier transfer is incomplete.
+      // Stripe retries this event; successful transfers are skipped by their stored IDs,
+      // and Stripe's idempotency key recovers a transfer created before a DB write failed.
+      throw error;
     }
   }
 }
