@@ -32,7 +32,7 @@ import { getNeonAuth } from "@/lib/auth/server";
 function authRequest(path: string, email = " Buyer@Example.Test ", origin = "http://localhost") {
   return new Request(`http://localhost/api/auth/${path}`, {
     method: "POST",
-    headers: { origin, "content-type": "application/json" },
+    headers: { origin, host: "localhost", "content-type": "application/json" },
     body: JSON.stringify({ email, password: "test-password" }),
   });
 }
