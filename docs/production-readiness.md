@@ -18,8 +18,9 @@ The marketplace is deployed to a dedicated **staging** service and its basic dat
 - [x] PR #14 merged: mocked Stripe webhook tests for multi-supplier transfer allocation, duplicate-event handling and invalid signatures. CI passed: https://github.com/Anubis-studios/Cards/actions/runs/46234760247
 - [x] PR #15 merged: image confirmation tests cover supplier-owned object paths, actual JPEG signature, invalid signatures and oversized objects. CI passed: https://github.com/Anubis-studios/Cards/actions/runs/46234910781
 - [x] PR #17 merged: paid-order refunds fail closed until supplier transfer reversals are implemented; payout release is blocked for refunded/cancelled/failed orders. CI passed: https://github.com/Anubis-studios/Cards/actions/runs/46235358610
+- [x] PR #18 merged: Brevo transactional API support added for dispatch notifications, with Resend fallback and mocked delivery tests. CI passed: https://github.com/Anubis-studios/Cards/actions/runs/46235431590
 - [ ] Complete browser-based auth E2E: registration, email OTP verification, login, logout, session restoration, password reset and protected-route checks.
-- [ ] Verify email delivery end-to-end using a custom SMTP provider. Neon currently uses the shared development sender auth@mail.myneon.app; this is not production-ready.
+- [ ] Verify email delivery end-to-end using Brevo. Neon Auth currently uses the shared development sender auth@mail.myneon.app; replace it with Brevo SMTP only after a sender domain and SMTP credentials are verified.
 - [ ] Configure a durable S3-compatible bucket and test real image upload, retrieval, deletion, access policy, CORS and backup/retention. Neon Storage is not available for this project's London region.
 - [ ] Add malware scanning, full image decoding/content moderation and a copyright/IP complaint process. Signature validation is not a substitute for those controls.
 - [ ] Configure Stripe test mode and complete Connect onboarding, PaymentIntent checkout, webhook replay/retry, multi-supplier transfers, payout holds, full/partial refunds and reconciliation.
@@ -37,6 +38,7 @@ The marketplace is deployed to a dedicated **staging** service and its basic dat
 - [x] Route-level tests cover supplier ownership/BOLA and admin-role enforcement.
 - [x] PostgreSQL integration tests prove only one concurrent reservation can consume the final stock unit and that a failed multi-item reservation rolls back earlier stock updates.
 - [x] Mocked Stripe webhook tests cover multi-supplier transfer allocation, duplicate-event idempotency and invalid signature rejection.
+- [x] Brevo dispatch email tests cover provider configuration, sender parsing, API request construction and safe failure handling.
 - [x] Image upload confirmation tests cover supplier/offer object ownership, file signatures and size enforcement.
 - [x] Refund/payout safety tests prove paid-order refunds are blocked until reversals are supported and refunded/cancelled orders cannot release held supplier funds.
 - [ ] Add Stripe test-mode integration tests for Connect onboarding, checkout, transfer holds/release, refunds and separate-transfer reversals.
@@ -50,8 +52,9 @@ The marketplace is deployed to a dedicated **staging** service and its basic dat
 - [ ] Configure all three shipping bands in integer pence: SHIPPING_STANDARD_PENCE, SHIPPING_TRACKED_PENCE, SHIPPING_INSURED_PENCE. Do not invent prices; agree the actual delivery services and buyer charges first.
 - [ ] Connect the Stripe account and set test-mode STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET; confirm platform country, account capabilities, return URLs and required webhook events.
 - [ ] Configure S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY and S3_PUBLIC_BASE_URL, plus bucket CORS and public/private access policy.
-- [ ] Configure custom SMTP for Neon Auth and verify sender-domain ownership. The shared Neon sender is development-only.
-- [ ] Configure optional marketplace notification email (RESEND_API_KEY, EMAIL_FROM) only after a sender domain is verified.
+- [ ] Configure Neon Auth SMTP using Brevo host smtp-relay.brevo.com, port 587, the Brevo SMTP login, SMTP key and a verified sender address. The shared Neon sender is development-only.
+- [ ] Configure BREVO_API_KEY and EMAIL_FROM in Render for marketplace dispatch notifications. RESEND_API_KEY remains supported as a fallback.
+- [ ] Brevo Free is the selected no-credit-card starting tier (300 transactional emails/day, SMTP and API access, Brevo branding). Verify current limits before launch: https://www.brevo.com/pricing/.
 - [ ] Configure production secrets only through the production host's secret manager after production infrastructure has been reviewed. Never commit .env.
 
 ## UK legal and operational gates
