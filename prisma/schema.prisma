@@ -255,3 +255,12 @@ model RefundRecords {
 
   @@index([order_id, created_at])
 }
+
+
+model AuthRateLimits {
+  key          String   @id
+  window_start DateTime
+  count        Int      @default(0)
+
+  @@index([window_start])
+}
