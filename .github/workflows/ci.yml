@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: cards-ci-${{ github.ref }}
+  group: cards-ci-v2-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
