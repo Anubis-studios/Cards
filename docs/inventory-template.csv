@@ -1,0 +1,6 @@
+sku,title,product_type,supplier_price_gbp,stock_quantity,tcg_game,set_code,card_number,condition,finish,language,grading_company,grade_score,cert_number
+PK-001,"Demo single",SINGLE,8.50,5,POKEMON,DEMO01,001,NM,Normal,EN,,,
+MTG-001,"Demo Magic single",SINGLE,32.00,2,MAGIC_THE_GATHERING,DEMO01,001,LP,Normal,EN,,,
+YGO-PSA10,"Demo graded card",GRADED_SLAB,240.00,1,YUGIOH,DEMO02,PSA10,NM,,EN,PSA,10,DEMO-CERT-001
+LOR-BOX,"Demo sealed box",SEALED,110.00,2,DISNEY_LORCANA,DEMO03,BOX,,,EN,,,
+ACC-SLEEVES,"Card sleeves 100 pack",ACCESSORY,6.50,20,,,,,,EN,,,
