@@ -1,8 +1,10 @@
-import { PrismaClient, TCGGame, ProductType, CardCondition, GradingCompany, SupplierOnboardingStatus, OrderStatus, FulfilmentStatus } from "@prisma/client";
+import { PrismaClient, TCGGame, ProductType, CardCondition, GradingCompany, SupplierOnboardingStatus, OrderStatus, FulfilmentStatus } from "../src/generated/prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { hash } from "bcryptjs";
 import { calculateBuyerPricePence } from "../src/lib/money";
 
-const prisma = new PrismaClient();
+const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL || "postgresql://postgres:postgres@127.0.0.1:5432/cards_marketplace?schema=public" });
+const prisma = new PrismaClient({ adapter });
 
 async function main() {
   if (process.env.ALLOW_DEMO_SEED !== "true") throw new Error("Set ALLOW_DEMO_SEED=true to run the non-production demo seed.");
