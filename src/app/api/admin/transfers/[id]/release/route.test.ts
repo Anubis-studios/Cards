@@ -98,7 +98,7 @@ describe("admin supplier transfer release guard", () => {
     }, { idempotencyKey: "cards-transfer-order-test-supplier-test" });
     expect(updateTransfer).toHaveBeenCalledWith({
       where: { id: "supplier-transfer-test" },
-      data: { stripe_transfer_id: "tr_test_created", status: "PAID" },
+      data: { stripe_transfer_id: "tr_test_created", status: "PAID", transfer_locked_until: null, transfer_last_error: null },
     });
   });
 });
