@@ -72,7 +72,7 @@ async function main() {
       },
       create: {
         id: item.key, supplier_id: item.supplier.id, master_card_id: master.id, product_type: item.type, title: item.title,
-        supplier_price_pence: item.price, buyer_price_pence: Math.round(item.price * 1.13), stock_quantity: item.stock,
+        supplier_price_pence: item.price, buyer_price_pence: calculateBuyerPricePence(item.price), stock_quantity: item.stock,
         is_active: true, condition: item.condition, grading_company: item.grading, grade_score: item.grade,
       },
     });
