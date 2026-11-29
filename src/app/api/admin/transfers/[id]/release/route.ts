@@ -36,6 +36,6 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     // rejects reuse of an idempotency key when request parameters differ.
     metadata: { orderId: record.order_id, supplierId: record.supplier_id },
   }, { idempotencyKey: `cards-transfer-${record.order_id}-${record.supplier_id}` });
-  await prisma.supplierTransfers.update({ where: { id }, data: { stripe_transfer_id: transfer.id, status: "PAID" } });
+  await prisma.supplierTransfers.update({ where: { id }, data: { stripe_transfer_id: transfer.id, status: "PAID", transfer_locked_until: null, transfer_last_error: null } });
   return NextResponse.json({ success: true, transferId: transfer.id });
 }
