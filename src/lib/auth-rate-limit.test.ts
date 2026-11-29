@@ -14,6 +14,7 @@ const queryMock = prisma.$queryRaw as unknown as ReturnType<typeof vi.fn>;
 
 describe("authentication rate limits", () => {
   beforeEach(() => {
+    process.env.AUTH_SECRET = "test-only-auth-secret-with-at-least-32-characters";
     vi.clearAllMocks();
     queryMock.mockResolvedValue([{ count: 1, window_start: new Date() }]);
   });
