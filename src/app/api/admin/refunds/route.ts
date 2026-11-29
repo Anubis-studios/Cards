@@ -30,10 +30,24 @@ export async function POST(request: Request) {
   const alreadyRefunded = order.refunds.reduce((sum, item) => sum + item.amount_pence, 0);
   if (input.amountPence > order.total_buyer_pence - alreadyRefunded) return NextResponse.json({ error: "Refund exceeds the remaining refundable balance." }, { status: 400 });
 
-  const refund = await getStripe().refunds.create({
+  // This marketplace uses separate charges and transfers. Refunds API reverse_transfer
+  // only reverses a transfer associated with the charge; it does not reverse our
+  // independently-created supplier transfers. Fail closed until explicit reversal
+  // allocation, retries and insufficient-balance handling are implemented.
+  const recordedTransfers = await prisma.supplierTransfers.findMany({ where: { order_id: order.id } });
+  if (recordedTransfers.some((transfer) => transfer.stripe_transfer_id || !["HOLD", "FAILED"].includes(transfer.status))) {
+    return NextResponse.json({ error: "Refund paused: supplier transfers require explicit reversal handling." }, { status: 409 });
+  }
+
+  const stripe = getStripe();
+  const existingStripeTransfers = await stripe.transfers.list({ transfer_group: order.id, limit: 100 });
+  if (existingStripeTransfers.data.length > 0 || existingStripeTransfers.has_more) {
+    return NextResponse.json({ error: "Refund paused: supplier transfers require explicit reversal handling." }, { status: 409 });
+  }
+
+  const refund = await stripe.refunds.create({
     payment_intent: order.stripe_payment_intent_id,
     amount: input.amountPence,
-    reverse_transfer: true,
     metadata: { orderId: order.id, reason: input.reason || "Admin refund" },
   }, { idempotencyKey: `cards-refund-${input.requestKey}` });
 
