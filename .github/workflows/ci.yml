@@ -52,7 +52,7 @@ jobs:
       - name: Verify versioned migration baseline
         run: |
           test -s prisma/migrations/migration_lock.toml
-          test -s prisma/migrations/20261129000000_init/migration.sql
+          test -s prisma/migrations/20261129000000_init/migration.sql\n          test -s prisma/migrations/20261129010000_auth_rate_limits/migration.sql
 
       - name: Type check
         run: npm run typecheck
