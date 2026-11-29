@@ -22,7 +22,7 @@ Third-party game names are plain-text category labels only. Do not add third-par
 6. Run `npx prisma db push` for a local development database.
 7. Run `npm run dev`.
 
-Open http://localhost:3000.
+Open http://localhost:3000. The CI workflow creates and commits `package-lock.json` on the first main-branch push, then uses `npm ci` for subsequent runs.
 
 ## Implemented foundation
 
@@ -38,6 +38,9 @@ Open http://localhost:3000.
 - Admin retry/release of held or failed supplier transfers.
 - Admin full/partial refunds using `reverse_transfer: true`; no Stripe application fee is created.
 - Guarded, idempotent demo seed script.
+- Customer order history, partial/full admin refunds and supplier/admin dashboards.
+- Presigned S3-compatible image uploads and optional Resend dispatch emails.
+- Unit tests for integer-safe 13% markup and shipping allocation/bands.
 
 ## API routes
 
@@ -48,8 +51,13 @@ Open http://localhost:3000.
 | POST | `/api/auth/logout` | Signed-in session |
 | GET | `/api/auth/me` | Session introspection |
 | POST | `/api/suppliers/apply` | Buyer |
+| GET | `/account/orders` | Signed-in buyer |
 | GET | `/api/products` | Public |
 | GET/POST | `/api/supplier/inventory` | Supplier |
+| PATCH | `/api/supplier/inventory/:id` | Supplier owner |
+| POST | `/api/supplier/inventory/csv` | Supplier |
+| POST | `/api/supplier/inventory/photo` | Supplier owner; presign |
+| POST | `/api/supplier/inventory/photo/confirm` | Supplier owner; attach uploaded image |
 | POST | `/api/supplier/fulfilment/dispatch` | Active supplier |
 | POST | `/api/stripe/connect/onboard` | Supplier |
 | POST | `/api/stripe/checkout` | Buyer |
