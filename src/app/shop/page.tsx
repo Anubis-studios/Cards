@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Prisma, ProductType, TCGGame } from "@prisma/client";
+import { Prisma, ProductType, TCGGame } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import AddToCartButton from "@/components/AddToCartButton";
 
