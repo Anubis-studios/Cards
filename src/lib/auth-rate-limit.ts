@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHmac } from "node:crypto";
 import { prisma } from "./prisma";
 
 type RateLimitResult = {
@@ -11,7 +11,7 @@ let requestsSinceCleanup = 0;
 /**
  * A database-backed fixed-window limiter. The upsert is atomic across
  * application instances, unlike an in-memory Map on serverless hosting.
- * Only a SHA-256 digest is stored; raw email addresses are never persisted.
+ * Only a keyed HMAC digest is stored; raw email addresses are never persisted.
  */
 export async function consumeAuthRateLimit(
   scope: "login" | "register",
@@ -20,7 +20,9 @@ export async function consumeAuthRateLimit(
   windowSeconds: number,
 ): Promise<RateLimitResult> {
   const normalized = identifier.trim().toLowerCase();
-  const key = createHash("sha256")
+  const secret = process.env.AUTH_SECRET;
+  if (!secret || secret.length < 32) throw new Error("AUTH_SECRET must be configured before authentication rate limiting.");
+  const key = createHmac("sha256", secret)
     .update(`cards-auth:${scope}:${normalized}`)
     .digest("hex");
 
