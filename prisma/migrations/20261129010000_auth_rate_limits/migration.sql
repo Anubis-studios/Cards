@@ -1,5 +1,5 @@
 -- Persistent fixed-window counters for authentication abuse protection.
--- Keys are SHA-256 digests; raw identifiers are not stored.
+-- Keys are AUTH_SECRET-keyed HMAC-SHA-256 digests; raw identifiers are not stored.
 CREATE TABLE "AuthRateLimits" (
     "key" TEXT NOT NULL,
     "window_start" TIMESTAMP(3) NOT NULL,
