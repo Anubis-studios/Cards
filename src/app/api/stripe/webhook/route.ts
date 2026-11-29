@@ -2,6 +2,7 @@ import Stripe from "stripe";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getStripe } from "@/lib/stripe";
+import { allocateShippingPence } from "@/lib/money";
 
 export const runtime = "nodejs";
 
@@ -24,17 +25,14 @@ async function settleOrder(intent: Stripe.PaymentIntent) {
     group.goodsSupplier += item.supplier_unit_price_pence * item.quantity;
     groups.set(supplier.id, group);
   }
-  const buyerGoodsTotal = [...groups.values()].reduce((sum, group) => sum + group.goodsBuyer, 0);
   const chargeId = typeof intent.latest_charge === "string" ? intent.latest_charge : intent.latest_charge?.id;
   if (!chargeId) throw new Error("Successful PaymentIntent has no charge to fund supplier transfers");
 
   const stripe = getStripe();
-  let shippingRemaining = order.shipping_pence;
   const groupEntries = [...groups.entries()];
-  for (let index = 0; index < groupEntries.length; index++) {
-    const [supplierId, group] = groupEntries[index];
-    const shippingShare = index === groupEntries.length - 1 ? shippingRemaining : (buyerGoodsTotal > 0 ? Math.floor(order.shipping_pence * group.goodsBuyer / buyerGoodsTotal) : 0);
-    shippingRemaining -= shippingShare;
+  const shippingBySupplier = new Map(allocateShippingPence(order.shipping_pence, groupEntries.map(([supplierId, group]) => ({ supplierId, buyerGoodsPence: group.goodsBuyer }))).map((item) => [item.supplierId, item.amountPence]));
+  for (const [supplierId, group] of groupEntries) {
+    const shippingShare = shippingBySupplier.get(supplierId) || 0;
     const amount = group.goodsSupplier + shippingShare;
     const existing = await prisma.supplierTransfers.findUnique({ where: { order_id_supplier_id: { order_id: order.id, supplier_id: supplierId } } });
     if (existing?.stripe_transfer_id || existing?.status === "HOLD") continue;
