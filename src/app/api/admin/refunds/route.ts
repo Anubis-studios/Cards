@@ -26,7 +26,7 @@ export async function POST(request: Request) {
 
   const order = await prisma.orders.findUnique({ where: { id: input.orderId }, include: { refunds: true } });
   if (!order || !order.stripe_payment_intent_id) return NextResponse.json({ error: "Paid order not found" }, { status: 404 });
-  if (![OrderStatus.PAID, OrderStatus.PARTIALLY_REFUNDED].includes(order.status)) return NextResponse.json({ error: "Order is not refundable in its current state." }, { status: 409 });
+  if (order.status !== OrderStatus.PAID && order.status !== OrderStatus.PARTIALLY_REFUNDED) return NextResponse.json({ error: "Order is not refundable in its current state." }, { status: 409 });
   const alreadyRefunded = order.refunds.reduce((sum, item) => sum + item.amount_pence, 0);
   if (input.amountPence > order.total_buyer_pence - alreadyRefunded) return NextResponse.json({ error: "Refund exceeds the remaining refundable balance." }, { status: 400 });
 
