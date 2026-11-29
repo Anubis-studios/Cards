@@ -1,8 +1,10 @@
 import Link from "next/link";
-import { ProductType, TCGGame } from "@prisma/client";
+import { Prisma, ProductType, TCGGame } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
+
+type ShopProduct = Prisma.SupplierOffersGetPayload<{ include: { master_card: true; supplier: { select: { business_name: true; slug: true } } } }>;
 
 const labels: Record<TCGGame, string> = {
   POKEMON: "Pokémon TCG",
@@ -16,7 +18,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   const game = Object.values(TCGGame).includes(params.game as TCGGame) ? params.game as TCGGame : undefined;
   const type = Object.values(ProductType).includes(params.type as ProductType) ? params.type as ProductType : undefined;
   const q = (params.q || "").trim().slice(0, 100);
-  let products = [];
+  let products: ShopProduct[] = [];
   let unavailable = false;
   try {
     products = await prisma.supplierOffers.findMany({
