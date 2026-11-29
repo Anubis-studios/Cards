@@ -116,6 +116,35 @@ describe("Stripe webhook settlement", () => {
     });
   });
 
+  it("returns a retryable failure and does not mark the event processed when a supplier transfer fails", async () => {
+    createTransfer.mockRejectedValueOnce(new Error("temporary Stripe transfer failure"));
+
+    const response = await POST(webhookRequest());
+
+    expect(response.status).toBe(500);
+    expect(db.supplierTransfers.upsert).toHaveBeenCalledWith(expect.objectContaining({
+      create: expect.objectContaining({ supplier_id: "supplier-a", status: "FAILED" }),
+      update: expect.objectContaining({ status: "FAILED" }),
+    }));
+    expect(db.stripeWebhookEvents.create).not.toHaveBeenCalled();
+  });
+
+  it("does not acknowledge settlement when a supplier is not transfer-enabled", async () => {
+    const restrictedOrder = {
+      ...order,
+      order_items: order.order_items.map((item, index) => index === 0
+        ? { ...item, offer: { supplier: { ...item.offer.supplier, stripe_transfers_enabled: false } } }
+        : item),
+    };
+    db.orders.findUnique.mockResolvedValue(restrictedOrder);
+
+    const response = await POST(webhookRequest());
+
+    expect(response.status).toBe(500);
+    expect(createTransfer).not.toHaveBeenCalled();
+    expect(db.stripeWebhookEvents.create).not.toHaveBeenCalled();
+  });
+
   it("does not settle or transfer a webhook event already recorded", async () => {
     db.stripeWebhookEvents.findUnique.mockResolvedValue({ event_id: "evt_test_success" });
 
