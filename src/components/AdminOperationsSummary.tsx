@@ -9,6 +9,12 @@ type Operations = {
   orders: { paymentProcessing: number; paid: number; partiallyRefunded: number };
 };
 
+async function getOperations(): Promise<Operations> {
+  const response = await fetch("/api/admin/operations", { cache: "no-store" });
+  if (!response.ok) throw new Error(response.status === 403 ? "Admin access is required to view operations." : "Could not load operational status.");
+  return await response.json() as Operations;
+}
+
 function Metric({ label, value, alert = false }: { label: string; value: number; alert?: boolean }) {
   return <div className="rounded-xl border border-white/10 bg-slate-950/40 p-4">
     <p className="text-xs text-slate-400">{label}</p>
@@ -25,10 +31,7 @@ export default function AdminOperationsSummary() {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch("/api/admin/operations", { cache: "no-store" });
-      if (!response.ok) throw new Error(response.status === 403 ? "Admin access is required to view operations." : "Could not load operational status.");
-      const result = await response.json() as Operations;
-      setData(result);
+      setData(await getOperations());
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load operational status.");
     } finally {
@@ -36,7 +39,17 @@ export default function AdminOperationsSummary() {
     }
   }, []);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    let cancelled = false;
+    getOperations().then((result) => {
+      if (!cancelled) setData(result);
+    }).catch((err: unknown) => {
+      if (!cancelled) setError(err instanceof Error ? err.message : "Could not load operational status.");
+    }).finally(() => {
+      if (!cancelled) setLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, []);
 
   return <section aria-labelledby="operations-heading" className="mb-9 rounded-2xl border border-white/10 bg-white/[0.035] p-5">
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
