@@ -203,6 +203,7 @@ model FulfilmentOrders {
   carrier            String?
   tracking_number    String?
   tracking_url       String?
+  insurance_confirmed Boolean           @default(false)
   dispatched_at      DateTime?
   delivered_at       DateTime?
   created_at         DateTime          @default(now())
