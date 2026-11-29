@@ -26,7 +26,7 @@ Open http://localhost:3000. Start local PostgreSQL with `docker compose up -d po
 
 ## Implemented foundation
 
-- Buyer registration, login, logout and session introspection.
+- Buyer registration, login, logout and session introspection. Login and registration are protected by atomic PostgreSQL-backed fixed-window limits (10 sign-in attempts per 15 minutes and 3 registrations per hour per normalized email); only AUTH_SECRET-keyed HMAC-SHA-256 identifier digests are stored.
 - Supplier application flow with server-side role assignment.
 - Public product listing API with game/type/search/price filters.
 - Supplier-owned inventory creation, editing, CSV import and presigned photo upload; buyer price is calculated as `Math.round(supplierPricePence * 1.13)`.
@@ -96,7 +96,7 @@ This repository is not production-ready merely because the scaffold and routes e
 - Add automated integration tests for auth, BOLA, stock races, multi-supplier settlement, webhook retries, transfer holds and partial refunds.
 - Reconcile rounding and shipping allocation against an accountant-approved payout policy.
 - Complete UK consumer, marketplace, VAT, agency, privacy, cookie and supplier-contract reviews.
-- Configure monitoring, backups, restore rehearsal, secrets, rate limiting, abuse controls and deployment rollback.
+- Configure edge/IP-level rate limiting and abuse controls in the hosting or CDN layer (the application limiter is account-keyed), monitoring, backups, restore rehearsal, secrets and deployment rollback.
 - Review npm audit findings and pin dependencies with a committed lockfile.
 
 No live Stripe keys, paid services or production infrastructure are included or activated by this repository.
