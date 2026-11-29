@@ -9,6 +9,7 @@ const schema = z.object({
   carrier: z.string().trim().min(2).max(60),
   trackingNumber: z.string().trim().min(4).max(120),
   trackingUrl: z.string().url().refine((value) => value.startsWith("https://"), "Tracking URL must use HTTPS"),
+  insuredConfirmed: z.boolean().default(false),
 });
 
 export async function POST(request: Request) {
@@ -30,8 +31,8 @@ export async function POST(request: Request) {
   }
 
   const supplierGoodsValue = fulfilment.order.order_items.reduce((sum, item) => sum + item.unit_price_pence * item.quantity, 0);
-  if (supplierGoodsValue >= 15000 && !/insured|special delivery|royal mail special/i.test(parsed.data.carrier)) {
-    return NextResponse.json({ error: "Orders of £150 or more must use an insured delivery service." }, { status: 400 });
+  if (supplierGoodsValue >= 15000 && !parsed.data.insuredConfirmed) {
+    return NextResponse.json({ error: "Confirm that the selected delivery service includes insurance for orders of £150 or more." }, { status: 400 });
   }
   if (supplierGoodsValue >= 2000 && !parsed.data.trackingNumber) {
     return NextResponse.json({ error: "Tracked delivery is required for orders of £20 or more." }, { status: 400 });
@@ -44,6 +45,7 @@ export async function POST(request: Request) {
       carrier: parsed.data.carrier,
       tracking_number: parsed.data.trackingNumber,
       tracking_url: parsed.data.trackingUrl,
+      insurance_confirmed: parsed.data.insuredConfirmed,
       dispatched_at: new Date(),
     },
   });
