@@ -1,4 +1,4 @@
-import { ProductType, TCGGame } from "@prisma/client";
+import { ProductType, TCGGame } from "@/generated/prisma/client";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
