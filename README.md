@@ -41,6 +41,7 @@ Open http://localhost:3000. Start local PostgreSQL with `docker compose up -d po
 - Customer order history, partial/full admin refunds and supplier/admin dashboards.
 - Presigned S3-compatible image uploads and optional Resend dispatch emails.
 - Unit tests for integer-safe 13% markup and shipping allocation/bands.
+- CI applies all committed Prisma migrations to an ephemeral PostgreSQL 16 database and runs concurrent authentication rate-limit integration tests.
 
 ## API routes
 
