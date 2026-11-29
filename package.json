@@ -54,5 +54,6 @@
   "type": "module",
   "overrides": {
     "effect": "^3.22.1"
-  }
+  },
+  "description": "Multi-vendor trading card marketplace with Neon Managed Auth"
 }
