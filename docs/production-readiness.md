@@ -5,8 +5,9 @@ The repository is a functional implementation baseline, not an approved live mar
 ## Engineering gates
 
 - [ ] Run current GitHub Actions to green on the exact release commit (schema validation, TypeScript, ESLint, unit tests, Next.js production build).
-- [ ] Commit and review an npm lockfile; resolve all high/critical npm audit findings.
-- [ ] Create versioned Prisma migrations from the final schema; deploy migrations using a least-privilege migration role.
+- [x] Commit and review the npm lockfile; the CI dependency audit reports zero vulnerabilities at the latest verified run.
+- [x] Create and commit versioned Prisma migrations; CI applies them to disposable PostgreSQL 16 successfully.
+- [ ] Configure separate least-privilege migration and runtime database roles, then verify them on staging and production.
 - [ ] Provision separate staging and production PostgreSQL databases with backups and a successful restore rehearsal.
 - [x] CI applies committed migrations to disposable PostgreSQL 16 and tests concurrent login/registration rate-limit enforcement.
 - [ ] Add broader integration tests using PostgreSQL and Stripe test mode for registration, supplier ownership/BOLA, stock contention, multi-vendor orders, webhook retries, transfer holds, and full/partial refunds.
