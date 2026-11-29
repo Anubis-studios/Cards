@@ -51,7 +51,7 @@ The marketplace is deployed to a dedicated **staging** service and its basic dat
 - [x] Refund/payout safety tests prove paid-order refunds are blocked until reversals are supported and refunded/cancelled orders cannot release held supplier funds.
 - [ ] Add Stripe test-mode integration tests for Connect onboarding, checkout, transfer holds/release, refunds and separate-transfer reversals. The new recovery worker currently has mocked Stripe route tests only.
 - [ ] Add browser E2E tests for the buyer, supplier and admin journeys after real SMTP is configured.
-- [ ] Re-run the full CI and staging smoke suite on the final release candidate.
+- [x] Re-ran CI and staging smoke on the current main release candidate f7440bef483700588e9c4db92afcd4a7aeea89f4: CI run 46318608744 and staging smoke run 46318608745 passed. Repeat after subsequent changes.
 
 ## Provider configuration
 
