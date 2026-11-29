@@ -1,4 +1,4 @@
-import { OrderStatus, UserRole } from "@prisma/client";
+import { OrderStatus, UserRole } from "@/generated/prisma/client";
 import { z } from "zod";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
