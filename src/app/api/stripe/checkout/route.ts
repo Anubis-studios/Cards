@@ -99,18 +99,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: message }, { status: 409 });
   }
 
+  let intent;
   try {
-    const stripe = getStripe();
-    const intent = await stripe.paymentIntents.create({
+    intent = await getStripe().paymentIntents.create({
       amount: total,
       currency: "gbp",
       automatic_payment_methods: { enabled: true },
       transfer_group: order.id,
-      metadata: { orderId: order.id, buyerId: session.id },
+      metadata: { orderId: order.id, buyerId: session.id, checkoutKey: input.checkoutKey },
       description: `Marketplace order ${order.id}`,
     }, { idempotencyKey: `cards-checkout-${input.checkoutKey}` });
-    await prisma.orders.update({ where: { id: order.id }, data: { stripe_payment_intent_id: intent.id, transfer_group: order.id } });
-    return NextResponse.json({ success: true, orderId: order.id, paymentIntentId: intent.id, clientSecret: intent.client_secret, totalBuyerPence: total, platformMarkupPence: markup });
   } catch {
     await prisma.$transaction(async (tx) => {
       await tx.orders.update({ where: { id: order.id }, data: { status: OrderStatus.FAILED } });
@@ -118,4 +116,13 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ error: "Payment provider could not create the payment. Stock has been released; please try again." }, { status: 502 });
   }
+
+  try {
+    await prisma.orders.update({ where: { id: order.id }, data: { stripe_payment_intent_id: intent.id, transfer_group: order.id } });
+  } catch {
+    // Do not release reserved stock after Stripe has created a PaymentIntent.
+    // Its webhook is still able to reconcile the order through metadata.orderId.
+    return NextResponse.json({ error: "Payment was prepared but order confirmation is delayed. Do not retry with a new basket; contact support with the order reference.", orderId: order.id }, { status: 503 });
+  }
+  return NextResponse.json({ success: true, orderId: order.id, paymentIntentId: intent.id, clientSecret: intent.client_secret, totalBuyerPence: total, platformMarkupPence: markup });
 }
