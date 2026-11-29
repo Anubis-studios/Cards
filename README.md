@@ -39,7 +39,7 @@ Open http://localhost:3000. Start local PostgreSQL with `docker compose up -d po
 - Admin full/partial refunds using `reverse_transfer: true`; no Stripe application fee is created.
 - Guarded, idempotent demo seed script.
 - Customer order history, partial/full admin refunds and supplier/admin dashboards.
-- Presigned S3-compatible image uploads and optional Resend dispatch emails.
+- Presigned S3-compatible image uploads and optional Brevo or Resend dispatch emails.
 - Unit tests for integer-safe 13% markup and shipping allocation/bands.
 - CI applies all committed Prisma migrations to an ephemeral PostgreSQL 16 database and runs concurrent authentication rate-limit integration tests.
 
@@ -91,7 +91,7 @@ The demo suppliers are marked active for catalogue testing but have no Stripe ac
 
 ## Stripe test setup
 
-Set test-mode values in `.env`, configure `APP_URL`, set `SHIPPING_STANDARD_PENCE`, `SHIPPING_TRACKED_PENCE` and `SHIPPING_INSURED_PENCE` as integer pence, and register `/api/stripe/webhook` with Stripe CLI or the Stripe Dashboard. Set `S3_*` values for durable photo uploads and `RESEND_API_KEY` plus `EMAIL_FROM` for dispatch emails. Subscribe to `payment_intent.succeeded`, `payment_intent.payment_failed`, `payment_intent.canceled` and `account.updated`. Do not use live keys until the full test suite, refund/transfer reconciliation, legal review and production release gates are complete.
+Set test-mode values in `.env`, configure `APP_URL`, set `SHIPPING_STANDARD_PENCE`, `SHIPPING_TRACKED_PENCE` and `SHIPPING_INSURED_PENCE` as integer pence, and register `/api/stripe/webhook` with Stripe CLI or the Stripe Dashboard. Set `S3_*` values for durable photo uploads and `BREVO_API_KEY` plus `EMAIL_FROM` for Brevo dispatch emails (or `RESEND_API_KEY` as a fallback). Subscribe to `payment_intent.succeeded`, `payment_intent.payment_failed`, `payment_intent.canceled` and `account.updated`. Do not use live keys until the full test suite, refund/transfer reconciliation, legal review and production release gates are complete.
 
 ## Important limitations / release gates
 
