@@ -7,30 +7,42 @@ The marketplace is deployed to a dedicated **staging** service and its basic dat
 - [x] Dedicated Render staging service **cards-marketplace-staging** is deployed from **Anubis-studios/Cards** main on the free plan.
 - [x] Render staging environment has pooled **DATABASE_URL** (cards_runtime), direct **DIRECT_URL** (cards_migrator), independent **AUTH_SECRET** and **NEON_AUTH_COOKIE_SECRET**; secret values are held in Render and are not committed.
 - [x] Re-synced the two database connection strings directly from Neon to Render after an earlier PostgreSQL 28P01 runtime password-authentication error.
-- [x] GitHub Actions staging smoke run verified **/api/health** and **/api/ready**; /api/ready returned a connected database. Run: https://github.com/Anubis-studios/Cards/actions/runs/46234514250
+- [x] GitHub Actions staging smoke run verified **/api/health** and **/api/ready**; /api/ready returned a connected database. Run: https://github.com/Anubis-studios/Cards/actions/runs/46234886587
 - [x] Neon PostgreSQL 17 staging database in London has all three committed Prisma migrations applied: 20261129000000_init, 20261129010000_auth_rate_limits, 20261129020000_neon_auth_user_link.
 - [x] cards_runtime can SELECT/INSERT/UPDATE/DELETE and cannot TRUNCATE or CREATE objects in the public schema. cards_migrator remains separate for migrations.
 - [x] Neon Auth is configured for email/password, email-verification OTP and password-reset OTP. Staging origin https://cards-marketplace-staging.onrender.com is trusted; localhost remains enabled for local development.
-- [x] Auth display name is set to **Cards Marketplace**.
+- [x] Auth display name and staging sender name are set to **Cards Marketplace**. The sender is still Neon’s shared development sender.
 - [x] PR #10 merged: uploaded image objects are checked against supplier/offer ownership, 8 MiB size, object metadata and JPEG/PNG/WebP signatures before being attached. CI passed: https://github.com/Anubis-studios/Cards/actions/runs/46234343213
 - [x] PR #11 merged: daily and post-main-push GitHub Actions smoke checks for process health and database readiness. CI passed: https://github.com/Anubis-studios/Cards/actions/runs/46234392266
+- [x] PR #13 merged: route-level supplier BOLA/admin-role tests and PostgreSQL stock-race/transaction-rollback integration tests. CI passed: https://github.com/Anubis-studios/Cards/actions/runs/46234750390
+- [x] PR #14 merged: mocked Stripe webhook tests for multi-supplier transfer allocation, duplicate-event handling and invalid signatures. CI passed: https://github.com/Anubis-studios/Cards/actions/runs/46234760247
+- [x] PR #15 merged: image confirmation tests cover supplier-owned object paths, actual JPEG signature, invalid signatures and oversized objects. CI passed: https://github.com/Anubis-studios/Cards/actions/runs/46234910781
+- [x] PR #17 merged: paid-order refunds fail closed until supplier transfer reversals are implemented; payout release is blocked for refunded/cancelled/failed orders. CI passed: https://github.com/Anubis-studios/Cards/actions/runs/46235358610
+- [x] PR #18 merged: Brevo transactional API support added for dispatch notifications, with Resend fallback and mocked delivery tests. CI passed: https://github.com/Anubis-studios/Cards/actions/runs/46235431590
 - [ ] Complete browser-based auth E2E: registration, email OTP verification, login, logout, session restoration, password reset and protected-route checks.
-- [ ] Verify email delivery end-to-end using a custom SMTP provider. Neon currently uses the shared development sender auth@mail.myneon.app; this is not production-ready.
+- [ ] Verify email delivery end-to-end using Brevo. Neon Auth currently uses the shared development sender auth@mail.myneon.app; replace it with Brevo SMTP only after a sender domain and SMTP credentials are verified.
 - [ ] Configure a durable S3-compatible bucket and test real image upload, retrieval, deletion, access policy, CORS and backup/retention. Neon Storage is not available for this project's London region.
 - [ ] Add malware scanning, full image decoding/content moderation and a copyright/IP complaint process. Signature validation is not a substitute for those controls.
 - [ ] Configure Stripe test mode and complete Connect onboarding, PaymentIntent checkout, webhook replay/retry, multi-supplier transfers, payout holds, full/partial refunds and reconciliation.
-- [ ] Add PostgreSQL-backed integration tests for supplier ownership/BOLA, buyer/supplier/admin authorization, stock races, multi-supplier settlement and refund/transfer idempotency.
-- [ ] Add a reliable asynchronous outbox/job mechanism for webhook settlement retries, notification delivery and transfer reconciliation.
+- [ ] Design and implement separate-charge/transfer refund recovery. The current refund route's reverse_transfer flag does not reverse the app's independently created supplier transfers; explicit transfer reversals and an allocation/failure policy are required.
+- [ ] Add a reliable asynchronous outbox/job mechanism for webhook settlement retries, notification delivery, transfer reconciliation and failed transfer-reversal retries.
 - [ ] Add edge/IP-level rate limiting, abuse detection, audit logs, monitoring, alerting and log retention.
 - [ ] Complete fulfilment lifecycle, delivery tracking, returns, dispute and counterfeit case management.
 - [ ] Complete backup scheduling, encrypted offsite copies, checksum verification, isolated restore rehearsal and rollback rehearsal.
 
 ## Engineering and CI gates
 
-- [x] Lockfile installation, dependency audit gate, Prisma generation/schema validation, disposable PostgreSQL 16 migrations, TypeScript, ESLint, unit tests and Next.js production build passed on PR #10 and PR #11.
+- [x] Lockfile installation, dependency audit gate, Prisma generation/schema validation, disposable PostgreSQL 16 migrations, TypeScript, ESLint, unit tests and Next.js production build passed on PR #10, #11, #13 and #14.
 - [x] CI tests concurrent database-backed login and registration rate-limit enforcement.
 - [x] Unit tests cover integer-safe 13% markup, shipping allocation/bands and image-signature detection.
-- [ ] Expand CI to cover full marketplace integration paths, including BOLA, stock contention, webhook idempotency, multi-supplier settlement, transfer holds and refunds.
+- [x] Route-level tests cover supplier ownership/BOLA and admin-role enforcement.
+- [x] PostgreSQL integration tests prove only one concurrent reservation can consume the final stock unit and that a failed multi-item reservation rolls back earlier stock updates.
+- [x] Mocked Stripe webhook tests cover multi-supplier transfer allocation, duplicate-event idempotency and invalid signature rejection.
+- [x] Brevo dispatch email tests cover provider configuration, sender parsing, API request construction and safe failure handling.
+- [x] Image upload confirmation tests cover supplier/offer object ownership, file signatures and size enforcement.
+- [x] Refund/payout safety tests prove paid-order refunds are blocked until reversals are supported and refunded/cancelled orders cannot release held supplier funds.
+- [ ] Add Stripe test-mode integration tests for Connect onboarding, checkout, transfer holds/release, refunds and separate-transfer reversals.
+- [ ] Add browser E2E tests for the buyer, supplier and admin journeys after real SMTP is configured.
 - [ ] Re-run the full CI and staging smoke suite on the final release candidate.
 
 ## Provider configuration
@@ -40,8 +52,9 @@ The marketplace is deployed to a dedicated **staging** service and its basic dat
 - [ ] Configure all three shipping bands in integer pence: SHIPPING_STANDARD_PENCE, SHIPPING_TRACKED_PENCE, SHIPPING_INSURED_PENCE. Do not invent prices; agree the actual delivery services and buyer charges first.
 - [ ] Connect the Stripe account and set test-mode STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET; confirm platform country, account capabilities, return URLs and required webhook events.
 - [ ] Configure S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY and S3_PUBLIC_BASE_URL, plus bucket CORS and public/private access policy.
-- [ ] Configure custom SMTP for Neon Auth and verify sender-domain ownership. The shared Neon sender is development-only.
-- [ ] Configure optional marketplace notification email (RESEND_API_KEY, EMAIL_FROM) only after a sender domain is verified.
+- [ ] Configure Neon Auth SMTP using Brevo host smtp-relay.brevo.com, port 587, the Brevo SMTP login, SMTP key and a verified sender address. The shared Neon sender is development-only.
+- [ ] Configure BREVO_API_KEY and EMAIL_FROM in Render for marketplace dispatch notifications. RESEND_API_KEY remains supported as a fallback.
+- [ ] Brevo Free is the selected no-credit-card starting tier (300 transactional emails/day, SMTP and API access, Brevo branding). Verify current limits before launch: https://www.brevo.com/pricing/.
 - [ ] Configure production secrets only through the production host's secret manager after production infrastructure has been reviewed. Never commit .env.
 
 ## UK legal and operational gates
@@ -55,9 +68,17 @@ See [UK marketplace launch compliance checklist](./uk-marketplace-launch-complia
 - [ ] Determine seller verification, prohibited goods, counterfeit escalation, consumer complaints and insurance requirements.
 - [ ] Review seller and buyer data retention, privacy, cookie/PECR, processor contracts and international data transfers.
 
-## Payments safety
+## Payments safety and refund release gate
 
-The checkout route creates a platform PaymentIntent and the webhook creates destination transfers from the platform charge. The platform retains the difference between buyer price and supplier price as markup; shipping is allocated to suppliers. No Stripe application fee is created in this model. Refunds request reverse_transfer: true.
+The checkout route creates a platform PaymentIntent and the webhook creates **separate transfers** to each supplier, funded from the platform charge. The platform retains the difference between buyer price and supplier price as markup; shipping is allocated to suppliers. No Stripe application fee is created in this model.
+
+The current admin refund endpoint now fails closed with HTTP 409 for paid orders. This is intentional: the previous implementation used **reverse_transfer: true**, but this marketplace creates independent supplier transfers. Stripe documents that the refund option reverses a transfer associated with the charge; it does not replace explicit reversal handling for independently-created transfers. The payout-release endpoint also rejects refunded, cancelled and failed orders. See the [Stripe refund API](https://docs.stripe.com/api/refunds/create), [Stripe transfer reversal API](https://docs.stripe.com/api/transfer_reversals/create) and [separate charges and transfers guide](https://docs.stripe.com/connect/separate-charges-and-transfers).
+
+Before enabling refunds or real payments, decide and implement:
+- How partial refunds are allocated to supplier(s), item(s), shipping and platform markup.
+- What happens when a supplier's connected account has insufficient available balance for a transfer reversal.
+- Whether supplier payouts are delayed/held through the applicable cancellation and return window, and who funds a buyer refund if recovery from a supplier fails.
+- Durable reversal records, idempotent retries, reconciliation and an admin exception workflow.
 
 A transfer record marked PAID means the Stripe transfer to the connected account was created. It does not mean the connected account's bank payout has arrived. Reconcile Stripe transfer and payout reports before accounting close.
 
