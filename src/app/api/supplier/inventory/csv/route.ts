@@ -56,7 +56,7 @@ export async function POST(request: Request) {
   const required = ["sku", "title", "product_type", "supplier_price_gbp", "stock_quantity"];
   const missing = required.filter((header) => !headers.includes(header));
   if (missing.length) return NextResponse.json({ error: `Missing required columns: ${missing.join(", ")}` }, { status: 400 });
-  const records = rows.slice(1).map((values, index) => Object.fromEntries(headers.map((header, i) => [header, values[i] ?? ""])) as Record<string, string>);
+  const records = rows.slice(1).map((values) => Object.fromEntries(headers.map((header, i) => [header, values[i] ?? ""])) as Record<string, string>);
 
   const errors: { row: number; error: string }[] = [];
   const valid: { sku: string; title: string; type: ProductType; supplierPrice: number; stock: number; game?: TCGGame; setCode?: string; cardNumber?: string; condition?: CardCondition; finish?: string; language: string; grading?: GradingCompany; grade?: string; cert?: string }[] = [];
