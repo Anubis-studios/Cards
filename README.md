@@ -1,42 +1,94 @@
 # Cards Marketplace
 
-A UK-focused multi-vendor trading card marketplace foundation.
-
-## Supported categories
-
-- Pokémon TCG
-- Magic: The Gathering
-- Yu-Gi-Oh!
-- Disney Lorcana
-- Accessories
-
-Game and brand names are used as plain text for product categorisation only. Do not add third-party logos, character artwork, card scans, or other protected brand assets without the relevant rights.
+A UK-focused multi-vendor trading card marketplace foundation for Pokémon TCG, Magic: The Gathering, Yu-Gi-Oh!, Disney Lorcana and accessories.
 
 ## Technology
 
 - Next.js App Router, React and TypeScript
 - Tailwind CSS
 - Prisma ORM with PostgreSQL
-- Stripe Connect integration (not yet configured)
-- Redis and Meilisearch integration points (not yet configured)
+- Stripe Connect Express, separate charges and transfers
+- Signed HTTP-only session cookies (HS256 JWT) and bcrypt password hashes
 
-## Getting started
+Third-party game names are plain-text category labels only. Do not add third-party logos, character artwork, card scans or protected assets without permission. Store branding is configured with `NEXT_PUBLIC_STORE_NAME`.
 
-1. Install Node.js 20.9 or later.
-2. Copy `.env.example` to `.env` and provide a PostgreSQL connection string.
-3. Install dependencies with `npm install`.
-4. Generate Prisma Client with `npx prisma generate`.
-5. Apply the schema to a development database with `npx prisma db push`.
-6. Start the development server with `npm run dev`.
+## Local setup
 
-Open [http://localhost:3000](http://localhost:3000).
+1. Install Node.js 20.9 or later and PostgreSQL.
+2. Copy `.env.example` to `.env`.
+3. Set `DATABASE_URL` and a random `AUTH_SECRET` of at least 32 characters.
+4. Run `npm install`.
+5. Run `npx prisma generate`.
+6. Run `npx prisma db push` for a local development database.
+7. Run `npm run dev`.
 
-## Important status
+Open http://localhost:3000.
 
-This commit establishes the application and data-model starting point only. It does not yet implement live checkout, Stripe Connect transfers, supplier onboarding, fulfilment workflows, CSV importing, image storage, refunds, email notifications, or production deployment. Those features must be implemented and tested before accepting real orders.
+## Implemented foundation
 
-All monetary values in the data model are integer pence. Never use floating-point values for money. Stripe test mode must be used during integration testing; do not add live keys to source control.
+- Buyer registration, login, logout and session introspection.
+- Supplier application flow with server-side role assignment.
+- Public product listing API with game/type/search/price filters.
+- Supplier-owned inventory creation and listing; buyer price is calculated as `Math.round(supplierPricePence * 1.13)`.
+- Admin supplier approval, disable/enable and payout-hold controls.
+- Supplier dispatch endpoint with tracking URL validation and high-value insured-service rule.
+- Stripe Connect Express onboarding link generation.
+- Stripe PaymentIntent checkout with stock reservation and multi-supplier fulfilment records.
+- Stripe webhook signature verification, account capability updates and supplier transfer ledger.
+- Admin retry/release of held or failed supplier transfers.
+- Admin full/partial refunds using `reverse_transfer: true`; no Stripe application fee is created.
+- Guarded, idempotent demo seed script.
 
-## Branding
+## API routes
 
-Set `NEXT_PUBLIC_STORE_NAME` to the store's trading name. Keep third-party game names as plain text and use original marketplace branding.
+| Method | Route | Access |
+|---|---|---|
+| POST | `/api/auth/register` | Public buyer registration |
+| POST | `/api/auth/login` | Public |
+| POST | `/api/auth/logout` | Signed-in session |
+| GET | `/api/auth/me` | Session introspection |
+| POST | `/api/suppliers/apply` | Buyer |
+| GET | `/api/products` | Public |
+| GET/POST | `/api/supplier/inventory` | Supplier |
+| POST | `/api/supplier/fulfilment/dispatch` | Active supplier |
+| POST | `/api/stripe/connect/onboard` | Supplier |
+| POST | `/api/stripe/checkout` | Buyer |
+| POST | `/api/stripe/webhook` | Stripe signature |
+| GET | `/api/admin/suppliers` | Admin |
+| PATCH | `/api/admin/suppliers/:id` | Admin |
+| POST | `/api/admin/transfers/:id/release` | Admin |
+| POST | `/api/admin/refunds` | Admin |
+
+Mutating browser routes require a same-origin request. Session cookies are HTTP-only, SameSite=Lax and Secure in production. Admin accounts are never self-registered; provision the first admin securely through a controlled database operation or the guarded seed.
+
+## Demo seed
+
+The seed is deliberately disabled unless `ALLOW_DEMO_SEED=true`, `NODE_ENV` is not production, and both `SEED_ADMIN_PASSWORD` and `SEED_DEMO_PASSWORD` are unique passwords of at least 16 characters.
+
+Then run:
+
+```bash
+npm run db:seed
+```
+
+The demo suppliers are marked active for catalogue testing but have no Stripe account. They cannot receive real transfers or complete checkout until each supplier finishes Stripe onboarding and the `account.updated` webhook confirms the transfers capability.
+
+## Stripe test setup
+
+Set test-mode values in `.env`, configure `APP_URL`, and register `/api/stripe/webhook` with Stripe CLI or the Stripe Dashboard. Subscribe to `payment_intent.succeeded`, `payment_intent.payment_failed`, `payment_intent.canceled` and `account.updated`. Do not use live keys until the full test suite, refund/transfer reconciliation, legal review and production release gates are complete.
+
+## Important limitations / release gates
+
+This repository is not production-ready merely because the scaffold and routes exist. Before accepting real orders:
+
+- Add and test customer-facing login, registration, basket, checkout and supplier/admin portal screens.
+- Add durable product image storage, malware/content validation and image moderation.
+- Add transactional email for order, dispatch, refund and supplier events.
+- Add database migrations and a real staging PostgreSQL database; do not rely on `db push` for production.
+- Add automated integration tests for auth, BOLA, stock races, multi-supplier settlement, webhook retries, transfer holds and partial refunds.
+- Reconcile rounding and shipping allocation against an accountant-approved payout policy.
+- Complete UK consumer, marketplace, VAT, agency, privacy, cookie and supplier-contract reviews.
+- Configure monitoring, backups, restore rehearsal, secrets, rate limiting, abuse controls and deployment rollback.
+- Review npm audit findings and pin dependencies with a committed lockfile.
+
+No live Stripe keys, paid services or production infrastructure are included or activated by this repository.
