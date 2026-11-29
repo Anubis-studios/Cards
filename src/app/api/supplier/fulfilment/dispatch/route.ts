@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   if (!supplier || !supplier.is_active || supplier.onboarding_status !== "ACTIVE") return NextResponse.json({ error: "Active supplier account required" }, { status: 403 });
   const fulfilment = await prisma.fulfilmentOrders.findFirst({
     where: { id: parsed.data.fulfilmentId, supplier_id: supplier.id },
-    include: { order: { include: { order_items: { where: { offer: { supplier_id: supplier.id } } } } } },
+    include: { order: { include: { buyer: { select: { email: true } }, order_items: { where: { offer: { supplier_id: supplier.id } } } } } },
   });
   if (!fulfilment) return NextResponse.json({ error: "Fulfilment not found" }, { status: 404 });
   if (fulfilment.status !== FulfilmentStatus.PENDING && fulfilment.status !== FulfilmentStatus.READY_TO_DISPATCH && fulfilment.status !== FulfilmentStatus.PROCESSING) {
@@ -49,5 +49,7 @@ export async function POST(request: Request) {
       dispatched_at: new Date(),
     },
   });
-  return NextResponse.json({ fulfilment: updated, notice: "Dispatch recorded. Buyer email notifications are not configured yet." });
+  let emailSent = false;
+  try { emailSent = await sendDispatchEmail({ to: fulfilment.order.buyer.email, orderId: fulfilment.order_id, carrier: parsed.data.carrier, trackingNumber: parsed.data.trackingNumber, trackingUrl: parsed.data.trackingUrl }); } catch (error) { console.error("Dispatch email failed", error instanceof Error ? error.message : "unknown"); }
+  return NextResponse.json({ fulfilment: updated, notice: emailSent ? "Dispatch recorded and buyer email sent." : "Dispatch recorded. Configure RESEND_API_KEY and EMAIL_FROM to send buyer emails." });
 }
