@@ -18,7 +18,7 @@ vi.mock("@/lib/email", () => ({ sendDispatchEmail }));
 
 import { POST } from "./route";
 
-function request(secret = "test-cron-secret") {
+function request(secret = "test-cron-secret-value-that-is-at-least-32-bytes-long") {
   return new Request("http://localhost/api/internal/dispatch-email-outbox", {
     method: "POST",
     headers: { authorization: `Bearer ${secret}` },
@@ -28,7 +28,7 @@ function request(secret = "test-cron-secret") {
 describe("dispatch email outbox worker", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    process.env.CRON_SECRET = "test-cron-secret";
+    process.env.CRON_SECRET = "test-cron-secret-value-that-is-at-least-32-bytes-long";
     findFirst.mockResolvedValue(null);
     updateMany.mockResolvedValue({ count: 1 });
     findUnique.mockResolvedValue({
