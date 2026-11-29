@@ -38,6 +38,21 @@ export default function SupplierPortal({ supplier, offers, fulfilments, netPayou
     const data = await r.json(); setBusy(false);
     setMessage(r.ok ? `Imported ${data.imported} inventory rows.` : data.error || "CSV import failed.");
   }
+  async function uploadPhoto(offerId: string, file: File) {
+    setBusy(true); setMessage("");
+    try {
+      const presign = await fetch("/api/supplier/inventory/photo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ offerId, contentType: file.type, size: file.size }) });
+      const signed = await presign.json();
+      if (!presign.ok) throw new Error(signed.error || "Could not prepare image upload.");
+      const uploaded = await fetch(signed.uploadUrl, { method: "PUT", headers: signed.headers, body: file });
+      if (!uploaded.ok) throw new Error("Image upload failed. Check your storage CORS configuration.");
+      const attached = await fetch("/api/supplier/inventory/photo/confirm", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ offerId, publicUrl: signed.publicUrl }) });
+      const result = await attached.json();
+      if (!attached.ok) throw new Error(result.error || "Could not attach image.");
+      setMessage("Product photo uploaded and attached.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Photo upload failed."); }
+    finally { setBusy(false); }
+  }
   async function dispatch(event: FormEvent<HTMLFormElement>, fulfilmentId: string) {
     event.preventDefault(); setBusy(true); setMessage("");
     const form = new FormData(event.currentTarget);
@@ -79,6 +94,6 @@ export default function SupplierPortal({ supplier, offers, fulfilments, netPayou
       <h2 className="text-lg font-semibold">Dispatch queue</h2>
       {fulfilments.length === 0 ? <p className="mt-4 text-sm text-slate-400">No fulfilments currently awaiting dispatch.</p> : <div className="mt-4 space-y-4">{fulfilments.map((f) => <form key={f.id} onSubmit={(event) => dispatch(event, f.id)} className="rounded-xl border border-white/10 p-4"><p className="text-sm font-semibold">Order {f.order_id.slice(0, 10)} · {f.status}</p><p className="mt-1 text-xs text-slate-400">{f.order.order_items.map((item) => `${item.title} × ${item.quantity}`).join(", ")}</p><div className="mt-3 grid gap-2 sm:grid-cols-3"><input name="carrier" required placeholder="Carrier / service" className="min-w-0 rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-sm" /><input name="trackingNumber" required placeholder="Tracking number" className="min-w-0 rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-sm" /><input name="trackingUrl" type="url" required placeholder="https://tracking…" className="min-w-0 rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-sm" /></div><label className="mt-3 flex items-center gap-2 text-xs text-slate-400"><input name="insuredConfirmed" type="checkbox" /> I confirm this service includes insurance where required for orders £150+.</label><button disabled={busy} className="mt-3 rounded-lg bg-violet-300 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50">Mark dispatched</button></form>)}</div>}
     </section>
-    <section className="rounded-2xl border border-white/10 bg-white/[0.04] p-6"><h2 className="text-lg font-semibold">Your offers</h2><div className="mt-4 space-y-2">{offers.map((offer) => <div key={offer.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-white/5 py-3 text-sm"><div><p className="font-medium">{offer.title}</p><p className="text-xs text-slate-500">{offer.stock_quantity} in stock · {offer.is_active ? "Active" : "Hidden"}</p></div><p className="font-semibold">£{(offer.buyer_price_pence / 100).toFixed(2)}</p></div>)}</div></section>
+    <section className="rounded-2xl border border-white/10 bg-white/[0.04] p-6"><h2 className="text-lg font-semibold">Your offers</h2><div className="mt-4 space-y-2">{offers.map((offer) => <div key={offer.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-white/5 py-3 text-sm"><div><p className="font-medium">{offer.title}</p><p className="text-xs text-slate-500">{offer.stock_quantity} in stock · {offer.is_active ? "Active" : "Hidden"}</p><label className="mt-2 block text-xs text-slate-400">Add photo <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadPhoto(offer.id, file); }} className="mt-1 block w-full text-xs" /></label></div><p className="font-semibold">£{(offer.buyer_price_pence / 100).toFixed(2)}</p></div>)}</div></section>
   </div>;
 }
