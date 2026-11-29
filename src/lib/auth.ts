@@ -1,6 +1,6 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
-import { UserRole } from "@prisma/client";
+import { UserRole } from "@/generated/prisma/client";
 
 const COOKIE_NAME = "cards_session";
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
