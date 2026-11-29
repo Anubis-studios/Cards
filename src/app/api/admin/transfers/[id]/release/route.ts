@@ -14,7 +14,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const record = await prisma.supplierTransfers.findUnique({ where: { id }, include: { supplier: true, order: true } });
   if (!record) return NextResponse.json({ error: "Transfer record not found" }, { status: 404 });
   if (record.stripe_transfer_id) return NextResponse.json({ success: true, transferId: record.stripe_transfer_id });
-  if (![OrderStatus.PAID, OrderStatus.PARTIALLY_FULFILLED, OrderStatus.FULFILLED].includes(record.order.status)) {
+  const payableStatuses: OrderStatus[] = [OrderStatus.PAID, OrderStatus.PARTIALLY_FULFILLED, OrderStatus.FULFILLED];
+  if (!payableStatuses.includes(record.order.status)) {
     return NextResponse.json({ error: "Cannot release supplier funds for an order that is not in a payable state." }, { status: 409 });
   }
   if (record.supplier.payout_hold) return NextResponse.json({ error: "Supplier payouts are on hold." }, { status: 409 });
