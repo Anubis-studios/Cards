@@ -69,7 +69,15 @@ Open http://localhost:3000. Start local PostgreSQL with `docker compose up -d po
 
 Mutating browser routes require a same-origin request. Session cookies are HTTP-only, SameSite=Lax and Secure in production. Admin accounts are never self-registered; provision the first admin securely through a controlled database operation or the guarded seed.
 
-## Database migrations\n\nPrisma 7 is configured through `prisma.config.ts` and uses the PostgreSQL driver adapter. The initial schema migration is generated and committed by the main-branch CI workflow. Use `npm run db:migrate:dev` only against a disposable development database and `npm run db:migrate:deploy` for staging/production after review. Do not use `db push` against production.\n\n## Docker deployment\n\nThe repository includes a non-root multi-stage Dockerfile using Next.js standalone output. Build with `docker build -t cards-marketplace .` and run with the required environment variables. `/api/health` is a process health check and `/api/ready` verifies PostgreSQL connectivity for a deployment readiness probe. The included `docker-compose.yml` only provides a local development PostgreSQL service.\n\n## Demo seed
+## Database migrations
+
+Prisma 7 is configured through `prisma.config.ts` and uses the PostgreSQL driver adapter. Versioned SQL migrations are committed under `prisma/migrations/`, including the initial marketplace schema and the authentication rate-limit table. CI verifies that migration files are present; it does not write to the repository. Use `npm run db:migrate:dev` only against a disposable development database and `npm run db:migrate:deploy` for staging/production after review. Do not use `db push` against production.
+
+## Docker deployment
+
+The repository includes a non-root multi-stage Dockerfile using Next.js standalone output. Build with `docker build -t cards-marketplace .` and run with the required environment variables. `/api/health` is a process health check and `/api/ready` verifies PostgreSQL connectivity for a deployment readiness probe. The included `docker-compose.yml` only provides a local development PostgreSQL service.
+
+## Demo seed
 
 The seed is deliberately disabled unless `ALLOW_DEMO_SEED=true`, `NODE_ENV` is not production, and both `SEED_ADMIN_PASSWORD` and `SEED_DEMO_PASSWORD` are unique passwords of at least 16 characters.
 
