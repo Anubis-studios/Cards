@@ -19,7 +19,7 @@ Third-party game names are plain-text category labels only. Do not add third-par
 3. Set `DATABASE_URL` and a random `AUTH_SECRET` of at least 32 characters.
 4. Run `npm install`.
 5. Run `npx prisma generate`.
-6. Run `npx prisma db push` for a local development database.
+6. Run `npx prisma db push` for a local development database, or `npm run db:migrate:dev` when using versioned migrations.
 7. Run `npm run dev`.
 
 Open http://localhost:3000. Start local PostgreSQL with `docker compose up -d postgres` if you do not already have a database. The CI workflow uses the committed npm lockfile with `npm ci`.
@@ -69,7 +69,7 @@ Open http://localhost:3000. Start local PostgreSQL with `docker compose up -d po
 
 Mutating browser routes require a same-origin request. Session cookies are HTTP-only, SameSite=Lax and Secure in production. Admin accounts are never self-registered; provision the first admin securely through a controlled database operation or the guarded seed.
 
-## Docker deployment\n\nThe repository includes a non-root multi-stage Dockerfile using Next.js standalone output. Build with `docker build -t cards-marketplace .` and run with the required environment variables. `/api/health` is a process health check and `/api/ready` verifies PostgreSQL connectivity for a deployment readiness probe. The included `docker-compose.yml` only provides a local development PostgreSQL service.\n\n## Demo seed
+## Database migrations\n\nPrisma 7 is configured through `prisma.config.ts` and uses the PostgreSQL driver adapter. The initial schema migration is generated and committed by the main-branch CI workflow. Use `npm run db:migrate:dev` only against a disposable development database and `npm run db:migrate:deploy` for staging/production after review. Do not use `db push` against production.\n\n## Docker deployment\n\nThe repository includes a non-root multi-stage Dockerfile using Next.js standalone output. Build with `docker build -t cards-marketplace .` and run with the required environment variables. `/api/health` is a process health check and `/api/ready` verifies PostgreSQL connectivity for a deployment readiness probe. The included `docker-compose.yml` only provides a local development PostgreSQL service.\n\n## Demo seed
 
 The seed is deliberately disabled unless `ALLOW_DEMO_SEED=true`, `NODE_ENV` is not production, and both `SEED_ADMIN_PASSWORD` and `SEED_DEMO_PASSWORD` are unique passwords of at least 16 characters.
 
