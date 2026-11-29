@@ -126,6 +126,7 @@ model MasterCards {
 model SupplierOffers {
   id                    String          @id @default(cuid())
   supplier_id           String
+  supplier_sku          String?
   master_card_id        String?
   product_type          ProductType
   title                 String
@@ -147,6 +148,7 @@ model SupplierOffers {
   master_card           MasterCards?    @relation(fields: [master_card_id], references: [id], onDelete: SetNull)
   order_items           OrderItems[]
 
+  @@unique([supplier_id, supplier_sku])
   @@index([supplier_id, is_active])
   @@index([product_type, is_active])
 }
