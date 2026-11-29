@@ -3,6 +3,7 @@ import { z } from "zod";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { assertSameOrigin, getSession } from "@/lib/auth";
+import { sendDispatchEmail } from "@/lib/email";
 
 const schema = z.object({
   fulfilmentId: z.string().min(1),
