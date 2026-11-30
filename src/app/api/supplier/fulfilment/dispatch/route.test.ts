@@ -57,7 +57,7 @@ describe("supplier fulfilment dispatch", () => {
     updateMany.mockResolvedValue({ count: 1 });
     findUniqueOrThrow.mockResolvedValue({ id: "fulfilment-1", status: FulfilmentStatus.DISPATCHED });
     upsert.mockResolvedValue({});
-    transaction.mockImplementation(async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx));
+    transaction.mockImplementation(async (callback: (client: { fulfilmentOrders: { updateMany: typeof updateMany; findUniqueOrThrow: typeof findUniqueOrThrow }; dispatchEmailOutbox: { upsert: typeof upsert } }) => Promise<unknown>) => callback(tx));
   });
 
   it("atomically claims an eligible fulfilment before queuing the buyer notification", async () => {
