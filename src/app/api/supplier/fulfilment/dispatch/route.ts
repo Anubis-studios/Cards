@@ -4,11 +4,11 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { assertSameOrigin, getSession } from "@/lib/auth";
 
-const dispatchableStatuses = [
+const dispatchableStatuses = new Set<FulfilmentStatus>([
   FulfilmentStatus.PENDING,
   FulfilmentStatus.READY_TO_DISPATCH,
   FulfilmentStatus.PROCESSING,
-];
+]);
 
 const schema = z.object({
   fulfilmentId: z.string().min(1),
@@ -32,7 +32,7 @@ export async function POST(request: Request) {
     include: { order: { include: { buyer: { select: { email: true } }, order_items: { where: { offer: { supplier_id: supplier.id } } } } } },
   });
   if (!fulfilment) return NextResponse.json({ error: "Fulfilment not found" }, { status: 404 });
-  if (!dispatchableStatuses.includes(fulfilment.status)) {
+  if (!dispatchableStatuses.has(fulfilment.status)) {
     return NextResponse.json({ error: "This fulfilment cannot be dispatched in its current state." }, { status: 409 });
   }
 
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
       where: {
         id: fulfilment.id,
         supplier_id: supplier.id,
-        status: { in: dispatchableStatuses },
+        status: { in: [...dispatchableStatuses] },
       },
       data: {
         status: FulfilmentStatus.DISPATCHED,
