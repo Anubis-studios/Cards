@@ -4,6 +4,12 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { assertSameOrigin, getSession } from "@/lib/auth";
 
+const dispatchableStatuses = new Set<FulfilmentStatus>([
+  FulfilmentStatus.PENDING,
+  FulfilmentStatus.READY_TO_DISPATCH,
+  FulfilmentStatus.PROCESSING,
+]);
+
 const schema = z.object({
   fulfilmentId: z.string().min(1),
   carrier: z.string().trim().min(2).max(60),
@@ -26,7 +32,7 @@ export async function POST(request: Request) {
     include: { order: { include: { buyer: { select: { email: true } }, order_items: { where: { offer: { supplier_id: supplier.id } } } } } },
   });
   if (!fulfilment) return NextResponse.json({ error: "Fulfilment not found" }, { status: 404 });
-  if (fulfilment.status !== FulfilmentStatus.PENDING && fulfilment.status !== FulfilmentStatus.READY_TO_DISPATCH && fulfilment.status !== FulfilmentStatus.PROCESSING) {
+  if (!dispatchableStatuses.has(fulfilment.status)) {
     return NextResponse.json({ error: "This fulfilment cannot be dispatched in its current state." }, { status: 409 });
   }
 
@@ -39,8 +45,14 @@ export async function POST(request: Request) {
   }
 
   const updated = await prisma.$transaction(async (tx) => {
-    const dispatched = await tx.fulfilmentOrders.update({
-      where: { id: fulfilment.id },
+    // Claim the state transition atomically. A concurrent request or a fulfilment
+    // advanced by another process will update zero rows and cannot enqueue mail.
+    const claimed = await tx.fulfilmentOrders.updateMany({
+      where: {
+        id: fulfilment.id,
+        supplier_id: supplier.id,
+        status: { in: [...dispatchableStatuses] },
+      },
       data: {
         status: FulfilmentStatus.DISPATCHED,
         carrier: parsed.data.carrier,
@@ -50,6 +62,9 @@ export async function POST(request: Request) {
         dispatched_at: new Date(),
       },
     });
+    if (claimed.count !== 1) return null;
+
+    const dispatched = await tx.fulfilmentOrders.findUniqueOrThrow({ where: { id: fulfilment.id } });
     await tx.dispatchEmailOutbox.upsert({
       where: { fulfilment_order_id: fulfilment.id },
       create: { fulfilment_order_id: fulfilment.id, status: "PENDING", attempts: 0, next_attempt_at: new Date() },
@@ -57,6 +72,10 @@ export async function POST(request: Request) {
     });
     return dispatched;
   });
+
+  if (!updated) {
+    return NextResponse.json({ error: "This fulfilment has already changed and cannot be dispatched again." }, { status: 409 });
+  }
   return NextResponse.json({
     fulfilment: updated,
     notice: "Dispatch recorded. The buyer notification has been queued for background delivery; delivery is not confirmed yet.",
