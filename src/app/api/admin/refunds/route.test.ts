@@ -63,6 +63,7 @@ describe("admin refund release gate", () => {
   it("returns an existing idempotent refund before applying the release gate", async () => {
     db.refundRecords.findUnique.mockResolvedValue({
       stripe_refund_id: "re_already_created",
+      order_id: "order-refund-test",
       amount_pence: 500,
     });
 
@@ -75,6 +76,23 @@ describe("admin refund release gate", () => {
       refundId: "re_already_created",
       amountPence: 500,
       duplicate: true,
+    });
+    expect(db.orders.findUnique).not.toHaveBeenCalled();
+  });
+
+
+  it("rejects reuse of an idempotency key for a different order or amount", async () => {
+    db.refundRecords.findUnique.mockResolvedValue({
+      stripe_refund_id: "re_already_created",
+      order_id: "another-order",
+      amount_pence: 500,
+    });
+
+    const response = await POST(refundRequest());
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({
+      error: "Idempotency key was already used for a different refund request.",
     });
     expect(db.orders.findUnique).not.toHaveBeenCalled();
   });
