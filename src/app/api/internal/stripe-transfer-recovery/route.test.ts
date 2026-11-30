@@ -76,4 +76,48 @@ describe("Stripe transfer recovery worker", () => {
     expect(response.status).toBe(200);
     expect(update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ status: "DEAD" }) }));
   });
+
+  it("does not process a candidate when another worker wins the lease claim", async () => {
+    findFirst.mockResolvedValueOnce({ id: record.id, transfer_attempts: 2 }).mockResolvedValue(null);
+    updateMany.mockResolvedValueOnce({ count: 0 });
+
+    const response = await POST(request());
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ processed: 0, transferred: 0, deferred: 0 });
+    expect(findUnique).not.toHaveBeenCalled();
+    expect(retrieve).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("does not create a transfer if the PaymentIntent is not successful", async () => {
+    findFirst.mockResolvedValueOnce({ id: record.id, transfer_attempts: 0 }).mockResolvedValue(null);
+    retrieve.mockResolvedValueOnce({ status: "processing", latest_charge: null });
+
+    const response = await POST(request());
+
+    expect(response.status).toBe(200);
+    expect(create).not.toHaveBeenCalled();
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: record.id },
+      data: expect.objectContaining({ status: "FAILED", transfer_locked_until: null }),
+    }));
+  });
+
+  it("does not transfer if supplier payout eligibility changes after candidate selection", async () => {
+    findFirst.mockResolvedValueOnce({ id: record.id, transfer_attempts: 0 }).mockResolvedValue(null);
+    findUnique.mockResolvedValueOnce({
+      ...record,
+      supplier: { ...record.supplier, payout_hold: true },
+    });
+
+    const response = await POST(request());
+
+    expect(response.status).toBe(200);
+    expect(create).not.toHaveBeenCalled();
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: record.id },
+      data: expect.objectContaining({ status: "FAILED", transfer_locked_until: null }),
+    }));
+  });
 });
