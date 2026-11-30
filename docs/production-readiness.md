@@ -38,6 +38,10 @@ The marketplace is deployed to a dedicated **staging** service and its basic dat
 - [ ] Complete fulfilment lifecycle, delivery tracking, returns, dispute and counterfeit case management.
 - [ ] Complete backup scheduling, encrypted offsite copies, checksum verification, isolated restore rehearsal and rollback rehearsal.
 
+- [x] PR #39 merged: supplier fulfilment dispatch now uses an atomic conditional state transition scoped to fulfilment and supplier; only the winning transition enqueues a dispatch notification. Concurrent losing requests return HTTP 409 without duplicate notification. CI run 46329000155, staging smoke run 46329000056 and transfer recovery run 46329000042 passed; staging deploy is live at commit a33d61f3cef27ac4b0105b9771b78e7b6703d042.
+- [x] PR #40 merged: login `next` redirects are validated as same-origin internal paths, including rejection of absolute, protocol-relative and backslash-based external destinations. PR CI run 46330033545 passed.
+- [x] Latest main release candidate `5683d70cd66e5a2cfbb8de24dbf8c1894bdf7f93` is live on the dedicated staging service (Render deploy `dep-dc6cu7tbedkc73fl5ca0`). Exact-commit staging smoke run 46334192418, main CI run 46334192438 and OIDC supplier-transfer recovery invocation run 46334192479 all completed successfully. The recovery run verifies protected endpoint invocation only; it does not prove a real Stripe transfer without Stripe test credentials.
+
 ## Engineering and CI gates
 
 - [x] Lockfile installation, dependency audit gate, Prisma generation/schema validation, disposable PostgreSQL 16 migrations, TypeScript, ESLint, unit tests and Next.js production build passed on PR #10, #11, #13 and #14.
