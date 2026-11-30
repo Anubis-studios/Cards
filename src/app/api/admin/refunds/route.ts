@@ -21,7 +21,12 @@ export async function POST(request: Request) {
   if (!parsed.success) return NextResponse.json({ error: "Invalid refund request" }, { status: 400 });
   const input = parsed.data;
   const previous = await prisma.refundRecords.findUnique({ where: { idempotency_key: input.requestKey } });
-  if (previous) return NextResponse.json({ success: true, refundId: previous.stripe_refund_id, amountPence: previous.amount_pence, duplicate: true });
+  if (previous) {
+    if (previous.order_id !== input.orderId || previous.amount_pence !== input.amountPence) {
+      return NextResponse.json({ error: "Idempotency key was already used for a different refund request." }, { status: 409 });
+    }
+    return NextResponse.json({ success: true, refundId: previous.stripe_refund_id, amountPence: previous.amount_pence, duplicate: true });
+  }
 
   const order = await prisma.orders.findUnique({ where: { id: input.orderId }, include: { refunds: true } });
   if (!order || !order.stripe_payment_intent_id) return NextResponse.json({ error: "Paid order not found" }, { status: 404 });
