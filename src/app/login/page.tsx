@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
+import { getSafeInternalPath } from "@/lib/navigation";
 
 export default function LoginPage() {
   const [error, setError] = useState("");
@@ -31,7 +32,7 @@ export default function LoginPage() {
         return;
       }
       const destination = new URLSearchParams(window.location.search).get("next");
-      const safeDestination = destination?.startsWith("/") && !destination.startsWith("//") ? destination : null;
+      const safeDestination = getSafeInternalPath(destination, window.location.origin);
       router.push(safeDestination || (result.user.role === "ADMIN" ? "/admin" : result.user.role === "SUPPLIER" ? "/supplier" : "/shop"));
       router.refresh();
     } catch {
