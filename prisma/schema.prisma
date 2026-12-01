@@ -288,3 +288,16 @@ model DispatchEmailOutbox {
 
   @@index([status, next_attempt_at])
 }
+
+ 
+model WorkerHeartbeats {
+  worker       String   @id
+  status       String   @default("RUNNING")
+  started_at   DateTime @default(now())
+  completed_at DateTime?
+  processed    Int      @default(0)
+  succeeded    Int      @default(0)
+  deferred     Int      @default(0)
+  last_error   String?
+  updated_at   DateTime @updatedAt
+}
