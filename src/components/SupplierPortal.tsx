@@ -4,7 +4,7 @@ import { FormEvent, useState } from "react";
 
 type Offer = { id: string; title: string; supplier_price_pence: number; buyer_price_pence: number; stock_quantity: number; is_active: boolean };
 type Fulfilment = { id: string; status: string; order_id: string; order: { order_items: { title: string; quantity: number }[] } };
-type Props = { supplier: { business_name: string; onboarding_status: string; is_active: boolean; stripe_account_id: string | null; stripe_transfers_enabled: boolean; payout_hold: boolean }; offers: Offer[]; fulfilments: Fulfilment[]; netPayoutPence: number };
+type Props = { supplier: { business_name: string; onboarding_status: string; is_active: boolean; stripe_account_id: string | null; stripe_transfers_enabled: boolean; stripe_payouts_enabled: boolean; payout_hold: boolean }; offers: Offer[]; fulfilments: Fulfilment[]; netPayoutPence: number };
 
 export default function SupplierPortal({ supplier, offers, fulfilments, netPayoutPence }: Props) {
   const [message, setMessage] = useState("");
@@ -96,7 +96,7 @@ export default function SupplierPortal({ supplier, offers, fulfilments, netPayou
       <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-5"><p className="text-xs text-slate-400">Fulfilments awaiting dispatch</p><p className="mt-2 text-2xl font-bold">{fulfilments.length}</p></div>
     </section>
     <section className="rounded-2xl border border-white/10 bg-white/[0.04] p-6">
-      <div className="flex flex-wrap items-center justify-between gap-4"><div><h2 className="text-lg font-semibold">Stripe payouts</h2><p className="mt-1 text-sm text-slate-400">{supplier.stripe_transfers_enabled ? "Transfers capability active" : "Complete Stripe identity and bank verification to receive payouts."}</p></div><button disabled={busy || supplier.payout_hold || supplier.stripe_transfers_enabled} onClick={stripeOnboard} className="rounded-xl bg-violet-300 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50">{supplier.stripe_transfers_enabled ? "Stripe connected" : supplier.stripe_account_id ? "Continue Stripe setup" : "Connect Stripe"}</button></div>
+      <div className="flex flex-wrap items-center justify-between gap-4"><div><h2 className="text-lg font-semibold">Stripe payouts</h2><p className="mt-1 text-sm text-slate-400">{supplier.stripe_transfers_enabled && supplier.stripe_payouts_enabled ? "Stripe transfers and payouts are enabled." : supplier.stripe_transfers_enabled ? "Transfers are enabled; finish any outstanding payout setup." : "Complete Stripe identity and bank verification to receive payouts."}</p></div><button disabled={busy || supplier.payout_hold || (supplier.stripe_transfers_enabled && supplier.stripe_payouts_enabled)} onClick={stripeOnboard} className="rounded-xl bg-violet-300 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50">{supplier.stripe_transfers_enabled && supplier.stripe_payouts_enabled ? "Stripe connected" : supplier.stripe_account_id ? "Continue Stripe setup" : "Connect Stripe"}</button></div>
       {supplier.payout_hold && <p className="mt-3 text-sm text-amber-300">Payouts are currently on hold. Contact marketplace administration.</p>}
       {!supplier.is_active && <p className="mt-3 text-sm text-amber-300">Your seller profile is awaiting marketplace approval. Offers will not be visible until approved.</p>}
     </section>
