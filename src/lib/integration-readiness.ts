@@ -14,7 +14,11 @@ function validPence(env: Environment, key: string) {
 /** Reports configuration presence only. Never returns credentials, URLs or shipping amounts. */
 export function getIntegrationReadiness(env: Environment = process.env) {
   const stripeKey = env.STRIPE_SECRET_KEY?.trim() ?? "";
-  const stripeMode = stripeKey.startsWith("sk_test_") ? "test" : stripeKey.startsWith("sk_live_") ? "live" : stripeKey ? "unknown" : "not-configured";
+  const stripeMode = stripeKey.startsWith("sk_test_") || stripeKey.startsWith("rk_test_")
+    ? "test"
+    : stripeKey.startsWith("sk_live_") || stripeKey.startsWith("rk_live_")
+      ? "live"
+      : stripeKey ? "unknown" : "not-configured";
   const dispatchProvider = has(env, "BREVO_API_KEY") ? "Brevo" : has(env, "RESEND_API_KEY") ? "Resend" : null;
   const shipping = {
     standard: validPence(env, "SHIPPING_STANDARD_PENCE"),
