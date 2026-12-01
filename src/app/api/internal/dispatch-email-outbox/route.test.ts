@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { findFirst, updateMany, findUnique, update, sendDispatchEmail, isTrustedGitHubActionsRequest } = vi.hoisted(() => ({
+const { findFirst, updateMany, findUnique, update, sendDispatchEmail, isTrustedGitHubActionsRequest, startWorkerHeartbeat, finishWorkerHeartbeat } = vi.hoisted(() => ({
   findFirst: vi.fn(),
   updateMany: vi.fn(),
   findUnique: vi.fn(),
   update: vi.fn(),
   sendDispatchEmail: vi.fn(),
   isTrustedGitHubActionsRequest: vi.fn(),
+  startWorkerHeartbeat: vi.fn(),
+  finishWorkerHeartbeat: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -17,6 +19,7 @@ vi.mock("@/lib/prisma", () => ({
 
 vi.mock("@/lib/email", () => ({ sendDispatchEmail }));
 vi.mock("@/lib/github-actions-auth", () => ({ isTrustedGitHubActionsRequest }));
+vi.mock("@/lib/worker-heartbeat", () => ({ startWorkerHeartbeat, finishWorkerHeartbeat }));
 
 import { POST } from "./route";
 
