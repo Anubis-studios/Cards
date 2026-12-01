@@ -28,7 +28,8 @@ The marketplace is deployed to a dedicated **staging** service and its basic dat
 - [x] Verified an actual scheduled OIDC worker run: run 46293898700 completed successfully; both the OIDC token request and POST to the staging worker succeeded. This proves worker authentication and endpoint invocation, not delivery of a real email because provider credentials are not configured.
 - [ ] Complete browser-based auth E2E: registration, email OTP verification, login, logout, session restoration, password reset and protected-route checks.
 - [ ] Verify email delivery end-to-end using Brevo. Neon Auth currently uses the shared development sender auth@mail.myneon.app; replace it with Brevo SMTP only after a sender domain and SMTP credentials are verified.
-- [ ] Configure a durable S3-compatible bucket and test real image upload, retrieval, deletion, access policy, CORS and backup/retention. Neon Storage is not available for this project's London region.
+- [x] Provisioned a separate Neon Object Storage staging project in Frankfurt (`aws-eu-central-1`) because Object Storage is not available in the London database project's region. Created the `cards-marketplace-images` `public_read` bucket and a Render-only `storage:read`/`storage:write` credential expiring 2027-11-30; credentials are stored only in Render. The Free plan's 5 GB Object Storage allowance and 5 GB shared public-transfer allowance apply. This is staging-only; production data residency and bucket lifecycle still require review.
+- [ ] Verify real presigned browser upload, retrieval, deletion, CORS and retention against the provisioned staging bucket; review public-read exposure and moderation before production.
 - [ ] Add malware scanning, full image decoding/content moderation and a copyright/IP complaint process. Signature validation is not a substitute for those controls.
 - [ ] Configure Stripe test mode and complete Connect onboarding, PaymentIntent checkout, webhook replay/retry, multi-supplier transfers, payout holds, full/partial refunds and reconciliation.
 - [ ] Design and implement separate-charge/transfer refund recovery. The current refund route's reverse_transfer flag does not reverse the app's independently created supplier transfers; explicit transfer reversals and an allocation/failure policy are required.
@@ -65,7 +66,8 @@ The marketplace is deployed to a dedicated **staging** service and its basic dat
 - [x] Staging DATABASE_URL, DIRECT_URL, AUTH_SECRET and NEON_AUTH_COOKIE_SECRET are configured in Render's secret environment.
 - [ ] Configure all three shipping bands in integer pence: SHIPPING_STANDARD_PENCE, SHIPPING_TRACKED_PENCE, SHIPPING_INSURED_PENCE. Do not invent prices; agree the actual delivery services and buyer charges first.
 - [ ] Connect the Stripe account and set test-mode STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET; confirm platform country, account capabilities, return URLs and required webhook events.
-- [ ] Configure S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY and S3_PUBLIC_BASE_URL, plus bucket CORS and public/private access policy.
+- [x] Set S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY and S3_PUBLIC_BASE_URL on the staging Render service using a dedicated expiring Neon storage credential. Do not copy credentials into GitHub or documentation.
+- [ ] Verify browser upload CORS and public image retrieval; add lifecycle cleanup and moderation before production.
 - [ ] Configure Neon Auth SMTP using Brevo host smtp-relay.brevo.com, port 587, the Brevo SMTP login, SMTP key and a verified sender address. The shared Neon sender is development-only.
 - [ ] Configure BREVO_API_KEY and EMAIL_FROM in Render for marketplace dispatch notifications. RESEND_API_KEY remains supported as a fallback.
 - [ ] Brevo Free is the selected no-credit-card starting tier (300 transactional emails/day, SMTP and API access, Brevo branding). Verify current limits before launch: https://www.brevo.com/pricing/.
@@ -106,7 +108,7 @@ A transfer record marked PAID means the Stripe transfer to the connected account
 - [x] Staging smoke run `46546463184` passed after waiting for the exact merge commit to be live and checking database readiness.
 - [x] Supplier-transfer recovery workflow run `46546463159` passed after exact-commit staging verification, OIDC authentication and recovery endpoint invocation. This confirms protected worker invocation, not a real Stripe transfer; Stripe test credentials remain unconfigured.
 - [x] Render deploy `dep-dc71clss728c73aibp30` is `live` for the exact merge commit. Render service logs show the Next.js server started successfully after deployment.
-- [ ] Real provider email delivery, S3-compatible object storage, Stripe test-mode end-to-end flows, transfer-reversal refund recovery, backups/restore rehearsal, monitoring/alerting and UK legal/tax sign-off remain release gates. PR #50 adds and passes Chromium browser smoke tests for the public shop, login, registration, password reset and empty basket; this is not yet full buyer/supplier/admin authenticated journey coverage.
+- [ ] Real provider email delivery, end-to-end S3 upload/retrieval/deletion/CORS tests, Stripe test-mode end-to-end flows, transfer-reversal refund recovery, backups/restore rehearsal, monitoring/alerting and UK legal/tax sign-off remain release gates. PR #50 adds and passes Chromium browser smoke tests for the public shop, login, registration, password reset and empty basket; this is not yet full buyer/supplier/admin authenticated journey coverage.
 
 The public staging health endpoints could not be independently retrieved by the web fetcher during this review. The GitHub Actions exact-commit staging smoke workflow did pass its `/api/health` and `/api/ready` checks; that workflow result is the current verification evidence.
 
@@ -137,5 +139,14 @@ The public staging health endpoints could not be independently retrieved by the 
 - [x] PR #55 merged as `7efd2a3fc5fd3d0add0a60796c166c2a27a80228`: admin-only integration readiness indicators for Neon Auth connection, dispatch email provider, S3 storage, Stripe test-mode credentials and all three shipping bands. Only presence flags/provider/mode are exposed; no secret values, endpoints or prices are returned. Live Stripe keys are not treated as staging-ready.
 - [x] PR #55 CI run `46603675741` and main CI run `46604055155` passed, including dependency audit, Prisma checks, typecheck, lint, unit tests, build and Chromium browser smoke tests.
 - [x] PR #55 staging smoke run `46604055277` passed; transfer recovery `46604055137` and dispatch worker `46604055196` passed after exact-commit staging verification and OIDC authentication. Render deployment `dep-dc780ahsrm7s73ckptm0` is live.
-- [ ] Neon Auth still uses Neon's shared development sender `auth@mail.myneon.app`; configure a verified SMTP sender before real customer email verification/password-reset use. S3-compatible credentials, Stripe test credentials/Connect verification and shipping-rate decisions remain external integration gates.
+- [ ] Neon Auth still uses Neon's shared development sender `auth@mail.myneon.app`; configure a verified SMTP sender before real customer email verification/password-reset use. Stripe test credentials/Connect verification and shipping-rate decisions remain external integration gates.
 - [ ] Full authenticated buyer/supplier/admin journeys, real transactional email delivery, S3 upload/retrieval lifecycle, Stripe test-mode checkout/transfers/refunds, transfer-reversal recovery, encrypted offsite backups/restore rehearsal, alerting and UK legal/tax sign-off remain outstanding.
+
+
+## Staging object storage wiring — 2026-12-01
+
+- [x] Neon organization plan confirmed Free; created `cards-marketplace-assets-staging` in Frankfurt (`aws-eu-central-1`) because Neon Object Storage is unavailable in the existing London database project's region.
+- [x] Created the `cards-marketplace-images` bucket with `public_read` access to match the current marketplace's public image URL contract. Writes remain credential-protected.
+- [x] Created a dedicated Render staging credential limited to `storage:read` and `storage:write`, with an expiry, and set the S3 endpoint, region, bucket, public base URL and credentials directly on the staging Render service. The credential secret is not committed or echoed.
+- [ ] PR for AWS SDK path-style addressing and Neon-compatible presigned PUT checksum behavior must pass CI and staging smoke before upload testing.
+- [ ] Verify an authenticated supplier can upload a real image, confirm the stored bytes, retrieve the public image, and reject cross-supplier or invalid objects. Public-read uploads require abuse/moderation and retention controls before production.
