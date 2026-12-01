@@ -35,10 +35,10 @@ test("empty basket provides a route back to shopping", async ({ page }) => {
 
 test("unauthenticated visitors are redirected away from administration", async ({ page }) => {
   await page.goto("/admin");
-  await expect(page).toHaveURL(/\\/login(?:\\?.*)?$/);
+  await expect(page).toHaveURL(/\/login(?:\?.*)?$/);
 });
 
 test("unauthenticated visitors are redirected away from the supplier portal", async ({ page }) => {
   await page.goto("/supplier");
-  await expect(page).toHaveURL(/\\/login(?:\\?.*)?$/);
+  await expect(page).toHaveURL(/\/login(?:\?.*)?$/);
 });
