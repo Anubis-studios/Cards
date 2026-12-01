@@ -10,11 +10,29 @@ export default function SupplierPortal({ supplier, offers, fulfilments, netPayou
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   async function stripeOnboard() {
-    setBusy(true); setMessage("");
-    const r = await fetch("/api/stripe/connect/onboard", { method: "POST" });
-    const data = await r.json(); setBusy(false);
-    if (!r.ok) { setMessage(data.error || "Could not start Stripe onboarding."); return; }
-    window.location.href = data.url;
+    setBusy(true);
+    setMessage("");
+    try {
+      const r = await fetch("/api/stripe/connect/onboard", { method: "POST" });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        setMessage(
+          typeof data.error === "string"
+            ? data.error
+            : "Stripe onboarding could not start. The marketplace's Stripe Connect setup may need activation. Please try again shortly."
+        );
+        return;
+      }
+      if (typeof data.url !== "string" || !data.url.startsWith("https://")) {
+        setMessage("Stripe did not return a valid onboarding link. Please contact marketplace administration.");
+        return;
+      }
+      window.location.assign(data.url);
+    } catch {
+      setMessage("Could not reach the Stripe onboarding service. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
   }
   async function addOffer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setMessage("");
