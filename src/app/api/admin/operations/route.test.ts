@@ -94,4 +94,23 @@ describe("admin operations health summary", () => {
     });
   });
 
+  it("allows a small scheduling delay but flags workers older than the 20-minute heartbeat window", async () => {
+    sessionMock.mockResolvedValue({ id: "admin", role: "ADMIN" } as never);
+    const now = new Date();
+    const recent = new Date(now.getTime() - 19 * 60 * 1000);
+    const stale = new Date(now.getTime() - 21 * 60 * 1000);
+    heartbeatFindMany.mockResolvedValue([
+      { worker: "dispatch-email-outbox", status: "SUCCEEDED", started_at: recent, completed_at: recent, processed: 0, succeeded: 0, deferred: 0 },
+      { worker: "stripe-transfer-recovery", status: "SUCCEEDED", started_at: stale, completed_at: stale, processed: 0, succeeded: 0, deferred: 0 },
+    ] as never);
+    emailCount.mockResolvedValue(0);
+    transferCount.mockResolvedValue(0);
+    orderCount.mockResolvedValue(0);
+
+    const response = await GET();
+    const body = await response.json();
+    expect(body.workers.dispatchEmailOutbox).toMatchObject({ stale: false, attentionRequired: false });
+    expect(body.workers.stripeTransferRecovery).toMatchObject({ stale: true, attentionRequired: true });
+  });
+
 });
