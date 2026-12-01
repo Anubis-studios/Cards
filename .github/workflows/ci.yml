@@ -90,3 +90,12 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Install browser test runner
+        run: npm install --no-save --package-lock=false --no-audit --no-fund @playwright/test@1.65.1
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Browser smoke tests
+        run: npx playwright test

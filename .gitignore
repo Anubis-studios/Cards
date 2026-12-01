@@ -13,3 +13,6 @@ coverage
 .turbo
 
 src/generated/prisma
+
+playwright-report
+test-results
