@@ -29,8 +29,8 @@ export async function POST(request: Request) {
 
   const link = await stripe.accountLinks.create({
     account: accountId,
-    refresh_url: `${baseUrl}/supplier/payouts?refresh=1`,
-    return_url: `${baseUrl}/supplier/payouts?connected=1`,
+    refresh_url: `${baseUrl}/supplier?refresh=1`,
+    return_url: `${baseUrl}/supplier?connected=1`,
     type: "account_onboarding",
   });
   return NextResponse.json({ url: link.url });
