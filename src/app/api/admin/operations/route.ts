@@ -34,6 +34,7 @@ export async function GET() {
     ordersPaymentProcessing,
     ordersPaid,
     ordersPartiallyRefunded,
+    workerHeartbeats,
   ] = await Promise.all([
     prisma.dispatchEmailOutbox.count({ where: { status: "PENDING" } }),
     prisma.dispatchEmailOutbox.count({ where: { status: "FAILED" } }),
@@ -51,10 +52,31 @@ export async function GET() {
     prisma.orders.count({ where: { status: "PAYMENT_PROCESSING" } }),
     prisma.orders.count({ where: { status: "PAID" } }),
     prisma.orders.count({ where: { status: "PARTIALLY_REFUNDED" } }),
+    prisma.workerHeartbeats.findMany({ where: { worker: { in: ["dispatch-email-outbox", "stripe-transfer-recovery"] } } }),
   ]);
+
+  const heartbeatFor = (worker: string) => {
+    const record = workerHeartbeats.find((item: { worker: string }) => item.worker === worker);
+    const activityAt = record?.status === "RUNNING" ? record.started_at : record?.completed_at;
+    const stale = !activityAt || activityAt < staleBefore;
+    return {
+      status: record?.status ?? "NEVER_RUN",
+      startedAt: record?.started_at?.toISOString() ?? null,
+      completedAt: record?.completed_at?.toISOString() ?? null,
+      processed: record?.processed ?? 0,
+      succeeded: record?.succeeded ?? 0,
+      deferred: record?.deferred ?? 0,
+      stale,
+      attentionRequired: stale || record?.status === "FAILED",
+    };
+  };
 
   return NextResponse.json({
     generatedAt: now.toISOString(),
+    workers: {
+      dispatchEmailOutbox: heartbeatFor("dispatch-email-outbox"),
+      stripeTransferRecovery: heartbeatFor("stripe-transfer-recovery"),
+    },
     dispatchEmailOutbox: {
       pending: emailPending,
       failed: emailFailed,
