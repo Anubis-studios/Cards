@@ -4,8 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 
 type Operations = {
   generatedAt: string;
-  dispatchEmailOutbox: { pending: number; failed: number; processing: number; dead: number; attentionRequired: number };
-  supplierTransfers: { pending: number; failed: number; processing: number; held: number; dead: number; attentionRequired: number };
+  dispatchEmailOutbox: { pending: number; failed: number; processing: number; dead: number; stalePending: number; expiredLease: number; attentionRequired: number };
+  supplierTransfers: { pending: number; failed: number; processing: number; held: number; dead: number; stalePending: number; expiredLease: number; attentionRequired: number };
   orders: { paymentProcessing: number; paid: number; partiallyRefunded: number };
 };
 
@@ -54,16 +54,16 @@ export default function AdminOperationsSummary() {
   return <section aria-labelledby="operations-heading" className="mb-9 rounded-2xl border border-white/10 bg-white/[0.035] p-5">
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div><h2 id="operations-heading" className="text-xl font-semibold">Live operations</h2>
-        <p className="mt-1 text-xs text-slate-400">Queue and order aggregates · no customer or payment details</p></div>
+        <p className="mt-1 text-xs text-slate-400">Queue, lease and order aggregates · no customer or payment details</p></div>
       <button type="button" onClick={() => void refresh()} disabled={loading} className="rounded-lg border border-white/15 px-3 py-2 text-xs disabled:opacity-50">{loading ? "Refreshing…" : "Refresh status"}</button>
     </div>
     {error && <p role="alert" className="mb-3 rounded-lg border border-amber-300/20 bg-amber-300/5 p-3 text-sm text-amber-200">{error}</p>}
     {loading && !data ? <p role="status" className="text-sm text-slate-400">Loading operational status…</p> : data ? <>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Metric label="Email pending" value={data.dispatchEmailOutbox.pending}/>
-        <Metric label="Email failed / dead" value={data.dispatchEmailOutbox.attentionRequired} alert/>
+        <Metric label="Email failed / stale / dead" value={data.dispatchEmailOutbox.attentionRequired} alert/>
         <Metric label="Transfers pending" value={data.supplierTransfers.pending}/>
-        <Metric label="Transfers failed / dead" value={data.supplierTransfers.attentionRequired} alert/>
+        <Metric label="Transfers failed / stale / dead" value={data.supplierTransfers.attentionRequired} alert/>
         <Metric label="Transfers on hold" value={data.supplierTransfers.held} alert/>
         <Metric label="Orders awaiting payment" value={data.orders.paymentProcessing}/>
         <Metric label="Paid orders" value={data.orders.paid}/>

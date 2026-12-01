@@ -19,6 +19,15 @@ const emailCount = vi.mocked(prisma.dispatchEmailOutbox.count);
 const transferCount = vi.mocked(prisma.supplierTransfers.count);
 const orderCount = vi.mocked(prisma.orders.count);
 
+function countByStatus(args: { where?: { status?: string; next_attempt_at?: unknown; transfer_next_attempt_at?: unknown; locked_until?: unknown; transfer_locked_until?: unknown; OR?: unknown } }) {
+  const where = args.where ?? {};
+  if (where.status === "FAILED") return 2;
+  if (where.status === "DEAD") return 1;
+  if (where.status === "PENDING" && (where.next_attempt_at || where.transfer_next_attempt_at)) return 4;
+  if (where.status === "PROCESSING") return 3;
+  return 0;
+}
+
 describe("admin operations health summary", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -33,12 +42,12 @@ describe("admin operations health summary", () => {
     expect(orderCount).not.toHaveBeenCalled();
   });
 
-  it("returns aggregate queue and order counts without exposing records", async () => {
+  it("reports failed, dead, overdue and expired-lease jobs as requiring attention", async () => {
     sessionMock.mockResolvedValue({ id: "admin", role: "ADMIN" } as never);
-    emailCount.mockImplementation(((args?: { where?: { status?: string } }) =>
-      Promise.resolve(args?.where?.status === "FAILED" ? 2 : args?.where?.status === "DEAD" ? 1 : 0)) as never);
-    transferCount.mockImplementation(((args?: { where?: { status?: string } }) =>
-      Promise.resolve(args?.where?.status === "FAILED" ? 3 : args?.where?.status === "DEAD" ? 2 : args?.where?.status === "HOLD" ? 4 : 0)) as never);
+    emailCount.mockImplementation(((args?: Parameters<typeof countByStatus>[0]) =>
+      Promise.resolve(countByStatus(args ?? {}))) as never);
+    transferCount.mockImplementation(((args?: Parameters<typeof countByStatus>[0]) =>
+      Promise.resolve(countByStatus(args ?? {}))) as never);
     orderCount.mockImplementation(((args?: { where?: { status?: string } }) =>
       Promise.resolve(args?.where?.status === "PAID" ? 7 : args?.where?.status === "PAYMENT_PROCESSING" ? 1 : 0)) as never);
 
@@ -46,10 +55,12 @@ describe("admin operations health summary", () => {
     expect(response.status).toBe(200);
     const body = await response.json();
     expect(body.dispatchEmailOutbox).toEqual({
-      pending: 0, failed: 2, processing: 0, dead: 1, attentionRequired: 3,
+      pending: 0, failed: 2, processing: 3, dead: 1,
+      stalePending: 4, expiredLease: 3, attentionRequired: 10,
     });
     expect(body.supplierTransfers).toEqual({
-      pending: 0, failed: 3, processing: 0, held: 4, dead: 2, attentionRequired: 5,
+      pending: 0, failed: 2, processing: 3, held: 0, dead: 1,
+      stalePending: 4, expiredLease: 3, attentionRequired: 10,
     });
     expect(body.orders).toEqual({
       paymentProcessing: 1, paid: 7, partiallyRefunded: 0,
