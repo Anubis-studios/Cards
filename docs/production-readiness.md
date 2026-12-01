@@ -97,3 +97,15 @@ Before enabling refunds or real payments, decide and implement:
 A transfer record marked PAID means the Stripe transfer to the connected account was created. It does not mean the connected account's bank payout has arrived. Reconcile Stripe transfer and payout reports before accounting close.
 
 **No live Stripe keys, real payments, production database changes or production customer data are authorised by this checklist.** Keep Stripe test-only until every engineering, provider, legal, tax, backup and operational release gate is signed off. The demo seed remains disabled in production.
+
+
+## Latest verified staging release — 2026-12-01
+
+- [x] PR #45 merged as `a4c70c4b7a2b65ba93094fb3f031d971473e659c`: admin operations summary now reports pending email and supplier-transfer queues older than 15 minutes, plus PROCESSING records with expired or missing worker leases. These aggregate counts feed the admin attention-required indicators; no customer or payment records are exposed.
+- [x] Main CI run `46546463248` passed for the exact merge commit, including dependency audit, Prisma migration validation/application, type check, lint, unit tests and production build.
+- [x] Staging smoke run `46546463184` passed after waiting for the exact merge commit to be live and checking database readiness.
+- [x] Supplier-transfer recovery workflow run `46546463159` passed after exact-commit staging verification, OIDC authentication and recovery endpoint invocation. This confirms protected worker invocation, not a real Stripe transfer; Stripe test credentials remain unconfigured.
+- [x] Render deploy `dep-dc71clss728c73aibp30` is `live` for the exact merge commit. Render service logs show the Next.js server started successfully after deployment.
+- [ ] Browser-based auth E2E, real provider email delivery, S3-compatible object storage, Stripe test-mode end-to-end flows, transfer-reversal refund recovery, backups/restore rehearsal, monitoring/alerting and UK legal/tax sign-off remain release gates.
+
+The public staging health endpoints could not be independently retrieved by the web fetcher during this review. The GitHub Actions exact-commit staging smoke workflow did pass its `/api/health` and `/api/ready` checks; that workflow result is the current verification evidence.
