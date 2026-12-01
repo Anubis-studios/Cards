@@ -42,9 +42,17 @@ describe("integration readiness", () => {
     expect(JSON.stringify(readiness)).not.toContain("sk_test_example");
   });
 
-  it("flags live Stripe keys so they cannot be mistaken for test configuration", () => {
+  it("recognizes restricted test keys as test mode", () => {
     const readiness = getIntegrationReadiness({
-      STRIPE_SECRET_KEY: "sk_live_example",
+      STRIPE_SECRET_KEY: "rk_test_example",
+      STRIPE_WEBHOOK_SECRET: "whsec_example",
+    });
+    expect(readiness.stripe).toEqual({ configured: true, mode: "test" });
+  });
+
+  it.each(["sk_live_example", "rk_live_example"])("flags live Stripe key %s", (key) => {
+    const readiness = getIntegrationReadiness({
+      STRIPE_SECRET_KEY: key,
       STRIPE_WEBHOOK_SECRET: "whsec_example",
     });
     expect(readiness.stripe).toEqual({ configured: false, mode: "live" });
