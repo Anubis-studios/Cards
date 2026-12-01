@@ -2,6 +2,7 @@ import { UserRole } from "@/generated/prisma/client";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
+import { getIntegrationReadiness } from "@/lib/integration-readiness";
 
 export const runtime = "nodejs";
 
@@ -75,6 +76,7 @@ export async function GET() {
 
   return NextResponse.json({
     generatedAt: now.toISOString(),
+    integrations: getIntegrationReadiness(),
     workers: {
       dispatchEmailOutbox: heartbeatFor("dispatch-email-outbox"),
       stripeTransferRecovery: heartbeatFor("stripe-transfer-recovery"),
