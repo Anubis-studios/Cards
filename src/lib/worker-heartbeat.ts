@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 
-export type WorkerName = "dispatch-email-outbox" | "stripe-transfer-recovery";
+export type WorkerName = "dispatch-email-outbox" | "stripe-transfer-recovery" | "cleanup-orphaned-uploads";
 export type WorkerResult = { processed: number; succeeded: number; deferred: number };
 
 export async function startWorkerHeartbeat(worker: WorkerName) {

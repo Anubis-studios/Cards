@@ -55,7 +55,7 @@ export async function GET() {
     prisma.orders.count({ where: { status: "PAYMENT_PROCESSING" } }),
     prisma.orders.count({ where: { status: "PAID" } }),
     prisma.orders.count({ where: { status: "PARTIALLY_REFUNDED" } }),
-    prisma.workerHeartbeats.findMany({ where: { worker: { in: ["dispatch-email-outbox", "stripe-transfer-recovery"] } } }),
+    prisma.workerHeartbeats.findMany({ where: { worker: { in: ["dispatch-email-outbox", "stripe-transfer-recovery", "cleanup-orphaned-uploads"] } } }),
   ]);
 
   const heartbeatFor = (worker: string) => {
@@ -80,6 +80,7 @@ export async function GET() {
     workers: {
       dispatchEmailOutbox: heartbeatFor("dispatch-email-outbox"),
       stripeTransferRecovery: heartbeatFor("stripe-transfer-recovery"),
+      orphanedUploadCleanup: heartbeatFor("cleanup-orphaned-uploads"),
     },
     dispatchEmailOutbox: {
       pending: emailPending,
