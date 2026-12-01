@@ -106,6 +106,17 @@ A transfer record marked PAID means the Stripe transfer to the connected account
 - [x] Staging smoke run `46546463184` passed after waiting for the exact merge commit to be live and checking database readiness.
 - [x] Supplier-transfer recovery workflow run `46546463159` passed after exact-commit staging verification, OIDC authentication and recovery endpoint invocation. This confirms protected worker invocation, not a real Stripe transfer; Stripe test credentials remain unconfigured.
 - [x] Render deploy `dep-dc71clss728c73aibp30` is `live` for the exact merge commit. Render service logs show the Next.js server started successfully after deployment.
-- [ ] Browser-based auth E2E, real provider email delivery, S3-compatible object storage, Stripe test-mode end-to-end flows, transfer-reversal refund recovery, backups/restore rehearsal, monitoring/alerting and UK legal/tax sign-off remain release gates.
+- [ ] Real provider email delivery, S3-compatible object storage, Stripe test-mode end-to-end flows, transfer-reversal refund recovery, backups/restore rehearsal, monitoring/alerting and UK legal/tax sign-off remain release gates. PR #50 adds and passes Chromium browser smoke tests for the public shop, login, registration, password reset and empty basket; this is not yet full buyer/supplier/admin authenticated journey coverage.
 
 The public staging health endpoints could not be independently retrieved by the web fetcher during this review. The GitHub Actions exact-commit staging smoke workflow did pass its `/api/health` and `/api/ready` checks; that workflow result is the current verification evidence.
+
+
+## Latest verified staging release — PR #50 browser smoke coverage
+
+- [x] PR #50 merged as `7b76d9ea7afaf5c65d5eb145963a8acc308ab69e`: Playwright Chromium browser smoke tests cover the public shop, login, registration, password reset and empty basket.
+- [x] PR #50 CI run `46597047189` passed the dependency audit, Prisma checks, type check, lint, unit tests, production build and all browser smoke tests.
+- [x] Main CI run `46600803206` passed for the exact merge commit, including Chromium browser smoke tests.
+- [x] Staging smoke run `46600803173` passed after waiting for the exact commit to become live and checking database readiness.
+- [x] Supplier-transfer recovery workflow run `46600803099` passed after exact-commit deployment verification and OIDC worker invocation. No actual Stripe transfer was processed because the staging database has no eligible transfers and Stripe test credentials are not configured.
+- [x] Render deploy `dep-dc77liavcj2c73ct8260` is live for the exact merge commit.
+- [ ] Full authenticated buyer/supplier/admin journeys, real email delivery, S3-compatible storage, Stripe test-mode flows, refund transfer reversals, offsite backups/restore rehearsal, alerting and UK legal/tax sign-off remain outstanding.
