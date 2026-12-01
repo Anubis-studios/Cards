@@ -68,13 +68,13 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
               <article key={item.id} className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.035]">
                 {photos[0] ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={photos[0]} alt={item.title} loading="lazy" className="h-56 w-full bg-slate-900 object-contain" />
+                  <Link href={`/shop/${item.id}`} aria-label={`View ${item.title}`}><img src={photos[0]} alt={item.title} loading="lazy" className="h-56 w-full bg-slate-900 object-contain" /></Link>
                 ) : (
-                  <div aria-hidden="true" className="flex h-56 items-center justify-center bg-slate-900 text-4xl text-slate-600">♢</div>
+                  <Link href={`/shop/${item.id}`} aria-label={`View ${item.title}`}><div aria-hidden="true" className="flex h-56 items-center justify-center bg-slate-900 text-4xl text-slate-600">♢</div></Link>
                 )}
                 <div className="p-5">
                 <p className="text-xs uppercase tracking-wider text-violet-300">{item.master_card ? labels[item.master_card.tcg_game] : item.product_type.replaceAll("_", " ")}</p>
-                <h2 className="mt-3 font-semibold">{item.title}</h2>
+                <h2 className="mt-3 font-semibold"><Link href={`/shop/${item.id}`} className="hover:text-violet-300">{item.title}</Link></h2>
                 <p className="mt-2 text-sm text-slate-400">{item.condition || "Product"}{item.grading_company ? ` · ${item.grading_company} ${item.grade_score || ""}` : ""}</p>
                 <p className="mt-4 text-2xl font-bold">£{(item.buyer_price_pence / 100).toFixed(2)}</p>
                 <p className="mt-1 text-xs text-slate-500">Sold by {item.supplier.business_name} · {item.stock_quantity} available</p><AddToCartButton offerId={item.id} title={item.title} pricePence={item.buyer_price_pence} />
