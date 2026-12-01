@@ -5,6 +5,7 @@ vi.mock("@/lib/prisma", () => ({
     dispatchEmailOutbox: { count: vi.fn() },
     supplierTransfers: { count: vi.fn() },
     orders: { count: vi.fn() },
+    workerHeartbeats: { findMany: vi.fn() },
   },
 }));
 
@@ -18,6 +19,7 @@ const sessionMock = vi.mocked(getSession);
 const emailCount = vi.mocked(prisma.dispatchEmailOutbox.count);
 const transferCount = vi.mocked(prisma.supplierTransfers.count);
 const orderCount = vi.mocked(prisma.orders.count);
+const heartbeatFindMany = vi.mocked(prisma.workerHeartbeats.findMany);
 
 function countByStatus(args: { where?: { status?: string; next_attempt_at?: unknown; transfer_next_attempt_at?: unknown; locked_until?: unknown; transfer_locked_until?: unknown; OR?: unknown } }) {
   const where = args.where ?? {};
@@ -31,6 +33,7 @@ function countByStatus(args: { where?: { status?: string; next_attempt_at?: unkn
 describe("admin operations health summary", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    heartbeatFindMany.mockResolvedValue([] as never);
   });
 
   it("rejects non-admin sessions without querying operational data", async () => {
@@ -66,6 +69,8 @@ describe("admin operations health summary", () => {
       paymentProcessing: 1, paid: 7, partiallyRefunded: 0,
     });
     expect(body.generatedAt).toBeTruthy();
+    expect(body.workers.dispatchEmailOutbox).toMatchObject({ status: "NEVER_RUN", stale: true, attentionRequired: true, processed: 0 });
+    expect(body.workers.stripeTransferRecovery).toMatchObject({ status: "NEVER_RUN", stale: true, attentionRequired: true, processed: 0 });
     expect(JSON.stringify(body)).not.toContain("email@example.com");
   });
 });
