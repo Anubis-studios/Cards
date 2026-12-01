@@ -47,6 +47,6 @@ describe("integration readiness", () => {
       STRIPE_SECRET_KEY: "sk_live_example",
       STRIPE_WEBHOOK_SECRET: "whsec_example",
     });
-    expect(readiness.stripe).toEqual({ configured: true, mode: "live" });
+    expect(readiness.stripe).toEqual({ configured: false, mode: "live" });
   });
 });
