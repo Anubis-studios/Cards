@@ -96,7 +96,7 @@ export default function CheckoutClient() {
         headers: { "Content-Type": "application/json" },
         body: checkoutAttempt.body,
       });
-      const data = await response.json().catch(() => ({}));
+      const data = await response.json();
       if (response.status === 401) {
         router.push("/login?next=/checkout");
         return;
