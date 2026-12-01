@@ -61,7 +61,7 @@ export default function CheckoutClient() {
   const [totalBuyerPence, setTotalBuyerPence] = useState<number | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const checkoutKeyRef = useRef<string | null>(null);
+  const checkoutAttemptRef = useRef<{ key: string; body: string } | null>(null);
   const subtotal = items.reduce((sum, item) => sum + item.pricePence * item.quantity, 0);
 
   async function createPayment(event: FormEvent<HTMLFormElement>) {
@@ -69,14 +69,12 @@ export default function CheckoutClient() {
     setBusy(true);
     setMessage("");
     const form = new FormData(event.currentTarget);
-    // Keep one idempotency key across retries so a lost network response cannot
-    // create a second order or PaymentIntent for the same checkout attempt.
-    const checkoutKey = checkoutKeyRef.current ?? crypto.randomUUID();
-    checkoutKeyRef.current = checkoutKey;
-    try {
-      const response = await fetch("/api/stripe/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+    // Retain both the idempotency key and exact payload across ambiguous
+    // network failures. A retry must not silently change the order or address.
+    if (!checkoutAttemptRef.current) {
+      const checkoutKey = crypto.randomUUID();
+      checkoutAttemptRef.current = {
+        key: checkoutKey,
         body: JSON.stringify({
           checkoutKey,
           items: items.map((item) => ({ offerId: item.offerId, quantity: item.quantity })),
@@ -89,6 +87,13 @@ export default function CheckoutClient() {
             country: "GB",
           },
         }),
+      };
+    }
+    try {
+      const response = await fetch("/api/stripe/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: checkoutAttemptRef.current.body,
       });
       const data = await response.json().catch(() => ({}));
       if (response.status === 401) {
@@ -97,12 +102,19 @@ export default function CheckoutClient() {
       }
       if (!response.ok) {
         setMessage(data.error || "Unable to start checkout.");
-        // The API only returns 502 after marking the attempt FAILED and
-        // releasing its stock reservation, so a fresh attempt is safe then.
-        if (response.status === 502) checkoutKeyRef.current = null;
+        // These responses occur before an order is created, or after the API
+        // marks the attempt FAILED and releases stock. A new attempt is safe.
+        const error = typeof data.error === "string" ? data.error : "";
+        if (
+          response.status === 400 ||
+          response.status === 502 ||
+          (response.status === 409 && /unavailable|insufficient stock|stock changed/i.test(error))
+        ) {
+          checkoutAttemptRef.current = null;
+        }
         return;
       }
-      checkoutKeyRef.current = null;
+      checkoutAttemptRef.current = null;
       setOrderId(data.orderId);
       setTotalBuyerPence(data.totalBuyerPence);
       setClientSecret(data.clientSecret || "");
