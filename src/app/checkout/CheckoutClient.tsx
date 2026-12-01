@@ -71,9 +71,10 @@ export default function CheckoutClient() {
     const form = new FormData(event.currentTarget);
     // Retain both the idempotency key and exact payload across ambiguous
     // network failures. A retry must not silently change the order or address.
-    if (!checkoutAttemptRef.current) {
+    let checkoutAttempt = checkoutAttemptRef.current;
+    if (!checkoutAttempt) {
       const checkoutKey = crypto.randomUUID();
-      checkoutAttemptRef.current = {
+      checkoutAttempt = {
         body: JSON.stringify({
           checkoutKey,
           items: items.map((item) => ({ offerId: item.offerId, quantity: item.quantity })),
@@ -87,12 +88,13 @@ export default function CheckoutClient() {
           },
         }),
       };
+      checkoutAttemptRef.current = checkoutAttempt;
     }
     try {
       const response = await fetch("/api/stripe/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: checkoutAttemptRef.current.body,
+        body: checkoutAttempt.body,
       });
       const data = await response.json().catch(() => ({}));
       if (response.status === 401) {
