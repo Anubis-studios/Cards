@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getStripe } from "@/lib/stripe";
 import { isTrustedGitHubActionsRequest } from "@/lib/github-actions-auth";
+import { finishWorkerHeartbeat, startWorkerHeartbeat } from "@/lib/worker-heartbeat";
 
 export const runtime = "nodejs";
 const MAX_ATTEMPTS = 12;
@@ -13,8 +14,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  await startWorkerHeartbeat("stripe-transfer-recovery");
   let transferred = 0;
   let deferred = 0;
+  try {
   for (let i = 0; i < BATCH_SIZE; i += 1) {
     const now = new Date();
     const eligible = {
@@ -90,5 +93,10 @@ export async function POST(request: Request) {
     }
   }
 
+  await finishWorkerHeartbeat("stripe-transfer-recovery", { processed: transferred + deferred, succeeded: transferred, deferred });
   return NextResponse.json({ processed: transferred + deferred, transferred, deferred });
+  } catch {
+    await finishWorkerHeartbeat("stripe-transfer-recovery", { processed: transferred + deferred, succeeded: transferred, deferred }, "FAILED").catch(() => undefined);
+    return NextResponse.json({ error: "Worker execution failed" }, { status: 500 });
+  }
 }
