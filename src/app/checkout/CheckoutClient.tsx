@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
 import { useRouter } from "next/navigation";
@@ -22,19 +22,24 @@ function PaymentForm({ orderId, onMessage, onPaid }: { orderId: string; onMessag
     if (!stripe || !elements) return;
     setBusy(true);
     onMessage("");
-    const result = await stripe.confirmPayment({
-      elements,
-      confirmParams: { return_url: `${window.location.origin}/checkout/complete?order=${encodeURIComponent(orderId)}` },
-      redirect: "if_required",
-    });
-    setBusy(false);
-    if (result.error) {
-      onMessage(result.error.message || "Payment could not be completed.");
-      return;
-    }
-    if (result.paymentIntent?.status === "succeeded" || result.paymentIntent?.status === "processing") {
-      onPaid();
-      router.push(`/checkout/complete?order=${encodeURIComponent(orderId)}`);
+    try {
+      const result = await stripe.confirmPayment({
+        elements,
+        confirmParams: { return_url: `${window.location.origin}/checkout/complete?order=${encodeURIComponent(orderId)}` },
+        redirect: "if_required",
+      });
+      if (result.error) {
+        onMessage(result.error.message || "Payment could not be completed.");
+        return;
+      }
+      if (result.paymentIntent?.status === "succeeded" || result.paymentIntent?.status === "processing") {
+        onPaid();
+        router.push(`/checkout/complete?order=${encodeURIComponent(orderId)}`);
+      }
+    } catch {
+      onMessage("Payment confirmation could not be completed. Check your order status before trying again.");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -56,6 +61,7 @@ export default function CheckoutClient() {
   const [totalBuyerPence, setTotalBuyerPence] = useState<number | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const checkoutKeyRef = useRef<string | null>(null);
   const subtotal = items.reduce((sum, item) => sum + item.pricePence * item.quantity, 0);
 
   async function createPayment(event: FormEvent<HTMLFormElement>) {
@@ -63,35 +69,50 @@ export default function CheckoutClient() {
     setBusy(true);
     setMessage("");
     const form = new FormData(event.currentTarget);
-    const response = await fetch("/api/stripe/checkout", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        checkoutKey: crypto.randomUUID(),
-        items: items.map((item) => ({ offerId: item.offerId, quantity: item.quantity })),
-        shippingAddress: {
-          name: form.get("name"),
-          line1: form.get("line1"),
-          line2: form.get("line2") || undefined,
-          city: form.get("city"),
-          postcode: form.get("postcode"),
-          country: "GB",
-        },
-      }),
-    });
-    const data = await response.json();
-    setBusy(false);
-    if (response.status === 401) {
-      router.push("/login?next=/checkout");
-      return;
+    // Keep one idempotency key across retries so a lost network response cannot
+    // create a second order or PaymentIntent for the same checkout attempt.
+    const checkoutKey = checkoutKeyRef.current ?? crypto.randomUUID();
+    checkoutKeyRef.current = checkoutKey;
+    try {
+      const response = await fetch("/api/stripe/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          checkoutKey,
+          items: items.map((item) => ({ offerId: item.offerId, quantity: item.quantity })),
+          shippingAddress: {
+            name: form.get("name"),
+            line1: form.get("line1"),
+            line2: form.get("line2") || undefined,
+            city: form.get("city"),
+            postcode: form.get("postcode"),
+            country: "GB",
+          },
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.status === 401) {
+        router.push("/login?next=/checkout");
+        return;
+      }
+      if (!response.ok) {
+        setMessage(data.error || "Unable to start checkout.");
+        // The API only returns 502 after marking the attempt FAILED and
+        // releasing its stock reservation, so a fresh attempt is safe then.
+        if (response.status === 502) checkoutKeyRef.current = null;
+        return;
+      }
+      checkoutKeyRef.current = null;
+      setOrderId(data.orderId);
+      setTotalBuyerPence(data.totalBuyerPence);
+      setClientSecret(data.clientSecret || "");
+    } catch {
+      // Retain the key: the server may have created the order/PaymentIntent
+      // even though this browser did not receive the response.
+      setMessage("Connection interrupted. Retry this same checkout attempt; it will not create a duplicate payment.");
+    } finally {
+      setBusy(false);
     }
-    if (!response.ok) {
-      setMessage(data.error || "Unable to start checkout.");
-      return;
-    }
-    setOrderId(data.orderId);
-    setTotalBuyerPence(data.totalBuyerPence);
-    setClientSecret(data.clientSecret || "");
   }
 
   if (items.length === 0 && !clientSecret) {
