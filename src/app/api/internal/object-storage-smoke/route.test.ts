@@ -15,20 +15,16 @@ const trusted = vi.mocked(isTrustedGitHubActionsRequest);
 const storage = vi.mocked(getStorage);
 const send = vi.fn();
 
-class PutObjectCommand {
-  constructor(public input: Record<string, unknown>) {}
-}
-class GetObjectCommand {
-  constructor(public input: Record<string, unknown>) {}
-}
-class DeleteObjectCommand {
-  constructor(public input: Record<string, unknown>) {}
-}
-
 vi.mock("@aws-sdk/client-s3", () => ({
-  PutObjectCommand,
-  GetObjectCommand,
-  DeleteObjectCommand,
+  PutObjectCommand: class PutObjectCommand {
+    constructor(public input: Record<string, unknown>) {}
+  },
+  GetObjectCommand: class GetObjectCommand {
+    constructor(public input: Record<string, unknown>) {}
+  },
+  DeleteObjectCommand: class DeleteObjectCommand {
+    constructor(public input: Record<string, unknown>) {}
+  },
 }));
 
 function request() {
@@ -63,9 +59,9 @@ describe("internal object storage smoke test", () => {
     expect(await response.json()).toEqual({ success: true, operations: ["put", "get", "delete"] });
     expect(send).toHaveBeenCalledTimes(3);
     const [put, get, del] = send.mock.calls.map(([command]) => command as { input: Record<string, unknown> });
-    expect(put).toBeInstanceOf(PutObjectCommand);
-    expect(get).toBeInstanceOf(GetObjectCommand);
-    expect(del).toBeInstanceOf(DeleteObjectCommand);
+    expect(put.constructor.name).toBe("PutObjectCommand");
+    expect(get.constructor.name).toBe("GetObjectCommand");
+    expect(del.constructor.name).toBe("DeleteObjectCommand");
     expect(put.input.Bucket).toBe("cards-marketplace-images");
     expect(put.input.Key).toMatch(/^internal-smoke\/[0-9a-f-]{36}\.txt$/);
     expect(get.input.Key).toBe(put.input.Key);
@@ -80,7 +76,7 @@ describe("internal object storage smoke test", () => {
     const response = await POST(request());
     expect(response.status).toBe(502);
     expect(send).toHaveBeenCalledTimes(3);
-    expect(send.mock.calls[2][0]).toBeInstanceOf(DeleteObjectCommand);
+    expect((send.mock.calls[2][0] as { constructor: { name: string } }).constructor.name).toBe("DeleteObjectCommand");
   });
 
   it("returns a configuration error without attempting storage operations", async () => {
