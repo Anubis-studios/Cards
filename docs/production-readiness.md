@@ -169,3 +169,11 @@ The public staging health endpoints could not be independently retrieved by the 
 - [x] OIDC supplier-transfer recovery `46611535106` and dispatch-email worker `46611534994` passed exact-commit deployment checks and endpoint invocation.
 - [x] OIDC object-storage smoke run `46611535005` passed real CORS preflight, presigned PUT, authenticated GET, public GET and DELETE. Neon confirms the `internal-smoke/` prefix is empty after cleanup.
 - [ ] This is still a staging storage integration check, not proof of a real supplier login/upload/confirmation journey or moderation workflow.
+
+
+## Supplier image cleanup hardening — PR #61 (2026-12-01)
+
+- [x] PR #61 merged as `cd3b371e2bf6aae66ad94ddd21a9547ba6c36807`: invalid, oversized or unreadable uploaded image objects are deleted on a best-effort basis after validating supplier/offer ownership and the UUID object key. Failed verification never attaches the URL to the offer.
+- [x] PR #61 CI run `46613116771` and main CI run `46613562997` passed dependency audit, Prisma checks, typecheck, lint, unit tests, build and Chromium browser smoke tests.
+- [x] Exact-commit staging smoke `46613562771`, OIDC storage smoke `46613562820`, transfer recovery `46613562784` and dispatch worker `46613562999` passed. Render deployment `dep-dc78t6ajnfac739k2ke0` is live for the exact merge commit.
+- [ ] Abandoned uploads that are never confirmed still need a durable pending-upload expiry/cleanup worker. Public-read bucket content also needs production moderation, takedown and retention controls.
