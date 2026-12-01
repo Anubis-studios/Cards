@@ -73,4 +73,25 @@ describe("admin operations health summary", () => {
     expect(body.workers.stripeTransferRecovery).toMatchObject({ status: "NEVER_RUN", stale: true, attentionRequired: true, processed: 0 });
     expect(JSON.stringify(body)).not.toContain("email@example.com");
   });
+  it("reports recent worker completions and failed worker invocations", async () => {
+    sessionMock.mockResolvedValue({ id: "admin", role: "ADMIN" } as never);
+    const now = new Date();
+    heartbeatFindMany.mockResolvedValue([
+      { worker: "dispatch-email-outbox", status: "SUCCEEDED", started_at: now, completed_at: now, processed: 3, succeeded: 2, deferred: 1 },
+      { worker: "stripe-transfer-recovery", status: "FAILED", started_at: now, completed_at: now, processed: 1, succeeded: 0, deferred: 1 },
+    ] as never);
+    emailCount.mockResolvedValue(0);
+    transferCount.mockResolvedValue(0);
+    orderCount.mockResolvedValue(0);
+
+    const response = await GET();
+    const body = await response.json();
+    expect(body.workers.dispatchEmailOutbox).toMatchObject({
+      status: "SUCCEEDED", processed: 3, succeeded: 2, deferred: 1, stale: false, attentionRequired: false,
+    });
+    expect(body.workers.stripeTransferRecovery).toMatchObject({
+      status: "FAILED", processed: 1, succeeded: 0, deferred: 1, stale: false, attentionRequired: true,
+    });
+  });
+
 });
