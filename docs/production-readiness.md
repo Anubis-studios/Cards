@@ -149,11 +149,23 @@ The public staging health endpoints could not be independently retrieved by the 
 - [x] Neon organization plan confirmed Free; created `cards-marketplace-assets-staging` in Frankfurt (`aws-eu-central-1`) because Neon Object Storage is unavailable in the existing London database project's region.
 - [x] Created the `cards-marketplace-images` bucket with `public_read` access to match the current marketplace's public image URL contract. Writes remain credential-protected.
 - [x] Created a dedicated Render staging credential limited to `storage:read` and `storage:write`, with an expiry, and set the S3 endpoint, region, bucket, public base URL and credentials directly on the staging Render service. The credential secret is not committed or echoed.
-- [ ] PR for AWS SDK path-style addressing and Neon-compatible presigned PUT checksum behavior must pass CI and staging smoke before upload testing.
-- [ ] Verify an authenticated supplier can upload a real image, confirm the stored bytes, retrieve the public image, and reject cross-supplier or invalid objects. Public-read uploads require abuse/moderation and retention controls before production.
+- [x] PR #57 merged as `df0b8b62d15306d2461a4a58e0dd65cd331845ba`: AWS SDK path-style addressing and Neon-compatible presigned PUT checksum behavior. PR CI run `46608919764` passed.
+- [x] PR #58 merged as `0f0ef5bf6b688467b6e24c5bab60efba9792e1b3`: OIDC-protected staging storage smoke writes, reads and deletes a temporary object. Main CI `46610071060`, staging smoke `46610070923`, transfer recovery `46610071037`, dispatch worker `46610071062` and storage smoke `46610070963` passed. Storage smoke left no objects in its test prefix.
+- [x] PR #59 merged as `7d09739010f8779a07fc705555932766a593ffe8`: the staging smoke now configures exact-origin CORS, verifies OPTIONS preflight, performs a real presigned PUT, verifies authenticated S3 GET and anonymous public GET, and deletes the temporary object. Main CI `46611535003`, staging smoke `46611535252`, transfer recovery `46611535106`, dispatch worker `46611534994` and storage smoke `46611535005` all passed. Render deployment `dep-dc78n8vb9u1s7385t69g` is live for the exact commit.
+- [ ] Complete a real authenticated supplier browser journey through `/api/supplier/inventory/photo` and `/confirm`, including cross-supplier and invalid-image rejection. Public-read uploads still require abuse/moderation, takedown and retention controls before production.
 
 
 ## Browser-compatible staging image storage — PR #59
 
-- [ ] Verify the actual browser-style presigned PUT path and CORS preflight on the staging Neon bucket, including anonymous public GET and immediate deletion of the test object.
+- [x] The live staging worker has verified browser-style presigned PUT, exact-origin CORS preflight, authenticated S3 GET, anonymous public GET and immediate deletion. The object-storage smoke workflow runs after every main deployment and daily.
 - [ ] Review whether public-read product photos are appropriate for all supplier uploads; add moderation, takedown and lifecycle cleanup before production.
+
+
+## Latest staging release — PR #57–#59 (2026-12-01)
+
+- [x] Main branch is `7d09739010f8779a07fc705555932766a593ffe8`; Render staging deployment `dep-dc78n8vb9u1s7385t69g` is live for this exact commit.
+- [x] CI run `46611535003` passed dependency audit, Prisma schema/migration validation, typecheck, lint, unit tests, build and Chromium browser smoke tests.
+- [x] Exact-commit database readiness smoke run `46611535252` passed.
+- [x] OIDC supplier-transfer recovery `46611535106` and dispatch-email worker `46611534994` passed exact-commit deployment checks and endpoint invocation.
+- [x] OIDC object-storage smoke run `46611535005` passed real CORS preflight, presigned PUT, authenticated GET, public GET and DELETE. Neon confirms the `internal-smoke/` prefix is empty after cleanup.
+- [ ] This is still a staging storage integration check, not proof of a real supplier login/upload/confirmation journey or moderation workflow.
