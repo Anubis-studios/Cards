@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { findFirst, updateMany, findUnique, update, isTrustedGitHubActionsRequest, getStripe } = vi.hoisted(() => ({
+const { findFirst, updateMany, findUnique, update, isTrustedGitHubActionsRequest, getStripe, startWorkerHeartbeat, finishWorkerHeartbeat } = vi.hoisted(() => ({
   findFirst: vi.fn(), updateMany: vi.fn(), findUnique: vi.fn(), update: vi.fn(),
   isTrustedGitHubActionsRequest: vi.fn(), getStripe: vi.fn(), startWorkerHeartbeat: vi.fn(), finishWorkerHeartbeat: vi.fn(),
 }));
