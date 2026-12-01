@@ -6,7 +6,7 @@ function has(env: Environment, key: string) {
 
 function validPence(env: Environment, key: string) {
   const raw = env[key];
-  if (!raw || !/^\\d+$/.test(raw)) return false;
+  if (!raw || !/^\d+$/.test(raw)) return false;
   const value = Number(raw);
   return Number.isSafeInteger(value) && value >= 0 && value <= 100_000;
 }
