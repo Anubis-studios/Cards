@@ -12,6 +12,14 @@ export const runtime = "nodejs";
 const schema = z.object({ offerId: z.string().min(1), publicUrl: z.string().url() });
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
+async function deleteUnverifiedObject(storage: ReturnType<typeof getStorage>, key: string) {
+  try {
+    await storage.client.send(new DeleteObjectCommand({ Bucket: storage.bucket, Key: key }));
+  } catch {
+    // Cleanup is best-effort; the confirmation request must still fail closed.
+  }
+}
+
 export async function POST(request: Request) {
   if (!assertSameOrigin(request)) return NextResponse.json({ error: "Invalid request origin" }, { status: 403 });
   const session = await getSession();
@@ -59,7 +67,7 @@ export async function POST(request: Request) {
   try {
     const head = await storage.client.send(new HeadObjectCommand({ Bucket: storage.bucket, Key: key }));
     if (!Number.isSafeInteger(head.ContentLength) || !head.ContentLength || head.ContentLength > MAX_IMAGE_BYTES) {
-      await storage.client.send(new DeleteObjectCommand({ Bucket: storage.bucket, Key: key })).catch(() => undefined);
+      await deleteUnverifiedObject(storage, key);
       return NextResponse.json({ error: "Image must be no larger than 8 MB." }, { status: 400 });
     }
 
@@ -79,11 +87,11 @@ export async function POST(request: Request) {
       !expectedExtension ||
       !key.toLowerCase().endsWith(`.${expectedExtension}`)
     ) {
-      await storage.client.send(new DeleteObjectCommand({ Bucket: storage.bucket, Key: key })).catch(() => undefined);
+      await deleteUnverifiedObject(storage, key);
       return NextResponse.json({ error: "Uploaded file is not a valid JPEG, PNG or WebP image." }, { status: 400 });
     }
   } catch {
-    await storage.client.send(new DeleteObjectCommand({ Bucket: storage.bucket, Key: key })).catch(() => undefined);
+    await deleteUnverifiedObject(storage, key);
     return NextResponse.json({ error: "Uploaded image could not be verified in storage." }, { status: 400 });
   }
 
