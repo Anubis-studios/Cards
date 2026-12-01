@@ -14,6 +14,7 @@ export async function isTrustedGitHubActionsRequest(request: Request): Promise<b
     const trustedWorkflows = new Set([
       "Anubis-studios/Cards/.github/workflows/dispatch-email-outbox.yml@refs/heads/main",
       "Anubis-studios/Cards/.github/workflows/stripe-transfer-recovery.yml@refs/heads/main",
+      "Anubis-studios/Cards/.github/workflows/object-storage-smoke.yml@refs/heads/main",
     ]);
     return payload.repository === "Anubis-studios/Cards"
       && payload.ref === "refs/heads/main"
