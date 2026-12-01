@@ -61,7 +61,7 @@ export default function CheckoutClient() {
   const [totalBuyerPence, setTotalBuyerPence] = useState<number | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const checkoutAttemptRef = useRef<{ key: string; body: string } | null>(null);
+  const checkoutAttemptRef = useRef<{ body: string } | null>(null);
   const subtotal = items.reduce((sum, item) => sum + item.pricePence * item.quantity, 0);
 
   async function createPayment(event: FormEvent<HTMLFormElement>) {
@@ -74,7 +74,6 @@ export default function CheckoutClient() {
     if (!checkoutAttemptRef.current) {
       const checkoutKey = crypto.randomUUID();
       checkoutAttemptRef.current = {
-        key: checkoutKey,
         body: JSON.stringify({
           checkoutKey,
           items: items.map((item) => ({ offerId: item.offerId, quantity: item.quantity })),
