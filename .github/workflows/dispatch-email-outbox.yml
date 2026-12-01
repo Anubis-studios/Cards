@@ -1,6 +1,8 @@
 name: Dispatch email outbox worker
 
 on:
+  push:
+    branches: [main]
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch:
@@ -16,7 +18,23 @@ concurrency:
 jobs:
   deliver:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
+      - name: Wait for the exact main commit to become live on staging
+        shell: bash
+        run: |
+          for attempt in $(seq 1 24); do
+            if response="$(curl --max-time 15 --fail --silent --show-error "https://cards-marketplace-staging.onrender.com/api/health" 2>/dev/null)"; then
+              printf '%s\\n' "$response"
+              if node -e 'const value = JSON.parse(process.argv[1]); if (value.status !== "ok" || value.commit !== process.env.GITHUB_SHA) process.exit(1);' "$response"; then
+                exit 0
+              fi
+            fi
+            sleep 10
+          done
+          echo "Staging did not serve expected commit $GITHUB_SHA within the deployment window."
+          exit 1
+
       - name: Request a GitHub Actions OIDC token
         id: oidc
         shell: bash
