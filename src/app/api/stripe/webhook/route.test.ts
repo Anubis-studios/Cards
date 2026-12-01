@@ -85,6 +85,7 @@ describe("Stripe webhook settlement", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     process.env.STRIPE_WEBHOOK_SECRET = "whsec_test_only";
+    delete process.env.STRIPE_CONNECT_WEBHOOK_SECRET;
     vi.mocked(getStripe).mockReturnValue(stripeMock as never);
     constructEvent.mockReturnValue(paymentEvent as never);
     db.stripeWebhookEvents.findUnique.mockResolvedValue(null);
@@ -155,6 +156,20 @@ describe("Stripe webhook settlement", () => {
     expect(body).toEqual({ received: true, duplicate: true });
     expect(db.orders.findUnique).not.toHaveBeenCalled();
     expect(createTransfer).not.toHaveBeenCalled();
+  });
+
+  it("accepts a Connect webhook signed with the separate Connect endpoint secret", async () => {
+    process.env.STRIPE_CONNECT_WEBHOOK_SECRET = "whsec_connect_test_only";
+    constructEvent.mockImplementation((_body, _signature, secret) => {
+      if (secret !== "whsec_connect_test_only") throw new Error("signature does not match this endpoint");
+      return paymentEvent as never;
+    });
+
+    const response = await POST(webhookRequest());
+
+    expect(response.status).toBe(200);
+    expect(constructEvent).toHaveBeenNthCalledWith(1, "{}", "test-signature", "whsec_test_only");
+    expect(constructEvent).toHaveBeenNthCalledWith(2, "{}", "test-signature", "whsec_connect_test_only");
   });
 
   it("rejects an invalid Stripe signature before touching order records", async () => {
