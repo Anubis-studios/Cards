@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { UserRole } from "@/generated/prisma/client";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getStripe } from "@/lib/stripe";
 import SupplierPortal from "@/components/SupplierPortal";
 import SignOutButton from "@/components/SignOutButton";
 
@@ -12,8 +13,38 @@ export default async function SupplierPage() {
   const session = await getSession();
   if (!session) redirect("/login");
   if (session.role !== UserRole.SUPPLIER) redirect("/shop");
-  const supplier = await prisma.suppliers.findUnique({ where: { user_id: session.id } });
+  let supplier = await prisma.suppliers.findUnique({ where: { user_id: session.id } });
   if (!supplier) redirect("/shop");
+
+  // Reconcile Stripe's authoritative account state on portal visits. This also
+  // repairs stale local flags if an account.updated webhook was missed.
+  if (supplier.stripe_account_id) {
+    try {
+      const account = await getStripe().accounts.retrieve(supplier.stripe_account_id);
+      if (account.metadata?.supplierId === supplier.id) {
+        const stripeState = {
+          stripe_charges_enabled: account.charges_enabled,
+          stripe_payouts_enabled: account.payouts_enabled,
+          stripe_details_submitted: account.details_submitted,
+          stripe_transfers_enabled: account.capabilities?.transfers === "active",
+        };
+        if (
+          supplier.stripe_charges_enabled !== stripeState.stripe_charges_enabled ||
+          supplier.stripe_payouts_enabled !== stripeState.stripe_payouts_enabled ||
+          supplier.stripe_details_submitted !== stripeState.stripe_details_submitted ||
+          supplier.stripe_transfers_enabled !== stripeState.stripe_transfers_enabled
+        ) {
+          supplier = await prisma.suppliers.update({ where: { id: supplier.id }, data: stripeState });
+        }
+      }
+    } catch (error) {
+      console.error("Stripe supplier status reconciliation failed", {
+        supplierId: supplier.id,
+        message: error instanceof Error ? error.message : "unknown",
+      });
+    }
+  }
+
   const [offers, fulfilments, transfers] = await Promise.all([
     prisma.supplierOffers.findMany({ where: { supplier_id: supplier.id }, orderBy: { updated_at: "desc" } }),
     prisma.fulfilmentOrders.findMany({
