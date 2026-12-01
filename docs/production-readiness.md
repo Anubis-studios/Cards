@@ -67,7 +67,8 @@ The marketplace is deployed to a dedicated **staging** service and its basic dat
 - [ ] Configure all three shipping bands in integer pence: SHIPPING_STANDARD_PENCE, SHIPPING_TRACKED_PENCE, SHIPPING_INSURED_PENCE. Do not invent prices; agree the actual delivery services and buyer charges first.
 - [ ] Connect the Stripe account and set test-mode STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET; confirm platform country, account capabilities, return URLs and required webhook events.
 - [x] Set S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY and S3_PUBLIC_BASE_URL on the staging Render service using a dedicated expiring Neon storage credential. Do not copy credentials into GitHub or documentation.
-- [ ] Verify browser upload CORS and public image retrieval; add lifecycle cleanup and moderation before production.
+- [x] PR #59 extends the OIDC storage smoke worker to configure the exact staging origin's CORS policy, verify browser preflight, perform a presigned PUT, verify authenticated and anonymous public GET, and delete the test object. Await its main CI and exact-commit staging smoke before treating the browser upload path as verified.
+- [ ] Add lifecycle cleanup and moderation controls before production; Neon Object Storage stores lifecycle rules but does not enforce expiration.
 - [ ] Configure Neon Auth SMTP using Brevo host smtp-relay.brevo.com, port 587, the Brevo SMTP login, SMTP key and a verified sender address. The shared Neon sender is development-only.
 - [ ] Configure BREVO_API_KEY and EMAIL_FROM in Render for marketplace dispatch notifications. RESEND_API_KEY remains supported as a fallback.
 - [ ] Brevo Free is the selected no-credit-card starting tier (300 transactional emails/day, SMTP and API access, Brevo branding). Verify current limits before launch: https://www.brevo.com/pricing/.
@@ -150,3 +151,9 @@ The public staging health endpoints could not be independently retrieved by the 
 - [x] Created a dedicated Render staging credential limited to `storage:read` and `storage:write`, with an expiry, and set the S3 endpoint, region, bucket, public base URL and credentials directly on the staging Render service. The credential secret is not committed or echoed.
 - [ ] PR for AWS SDK path-style addressing and Neon-compatible presigned PUT checksum behavior must pass CI and staging smoke before upload testing.
 - [ ] Verify an authenticated supplier can upload a real image, confirm the stored bytes, retrieve the public image, and reject cross-supplier or invalid objects. Public-read uploads require abuse/moderation and retention controls before production.
+
+
+## Browser-compatible staging image storage — PR #59
+
+- [ ] Verify the actual browser-style presigned PUT path and CORS preflight on the staging Neon bucket, including anonymous public GET and immediate deletion of the test object.
+- [ ] Review whether public-read product photos are appropriate for all supplier uploads; add moderation, takedown and lifecycle cleanup before production.
