@@ -95,17 +95,22 @@ async function releaseStock(intent: Stripe.PaymentIntent) {
 }
 
 export async function POST(request: Request) {
-  const secret = process.env.STRIPE_WEBHOOK_SECRET;
-  if (!secret) return NextResponse.json({ error: "Webhook is not configured" }, { status: 503 });
+  const secrets = [process.env.STRIPE_WEBHOOK_SECRET, process.env.STRIPE_CONNECT_WEBHOOK_SECRET]
+    .filter((value): value is string => Boolean(value?.trim()));
+  if (!secrets.length) return NextResponse.json({ error: "Webhook is not configured" }, { status: 503 });
   const signature = request.headers.get("stripe-signature");
   if (!signature) return NextResponse.json({ error: "Missing Stripe signature" }, { status: 400 });
   const body = await request.text();
-  let event: Stripe.Event;
-  try {
-    event = getStripe().webhooks.constructEvent(body, signature, secret);
-  } catch {
-    return NextResponse.json({ error: "Invalid webhook signature" }, { status: 400 });
+  let event: Stripe.Event | undefined;
+  for (const secret of secrets) {
+    try {
+      event = getStripe().webhooks.constructEvent(body, signature, secret);
+      break;
+    } catch {
+      // Try the other configured endpoint secret without exposing signature details.
+    }
   }
+  if (!event) return NextResponse.json({ error: "Invalid webhook signature" }, { status: 400 });
 
   const processed = await prisma.stripeWebhookEvents.findUnique({ where: { event_id: event.id } });
   if (processed) return NextResponse.json({ received: true, duplicate: true });
