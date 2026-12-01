@@ -2,11 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { findFirst, updateMany, findUnique, update, isTrustedGitHubActionsRequest, getStripe } = vi.hoisted(() => ({
   findFirst: vi.fn(), updateMany: vi.fn(), findUnique: vi.fn(), update: vi.fn(),
-  isTrustedGitHubActionsRequest: vi.fn(), getStripe: vi.fn(),
+  isTrustedGitHubActionsRequest: vi.fn(), getStripe: vi.fn(), startWorkerHeartbeat: vi.fn(), finishWorkerHeartbeat: vi.fn(),
 }));
 vi.mock("@/lib/prisma", () => ({ prisma: { supplierTransfers: { findFirst, updateMany, findUnique, update } } }));
 vi.mock("@/lib/github-actions-auth", () => ({ isTrustedGitHubActionsRequest }));
 vi.mock("@/lib/stripe", () => ({ getStripe }));
+vi.mock("@/lib/worker-heartbeat", () => ({ startWorkerHeartbeat, finishWorkerHeartbeat }));
 import { POST } from "./route";
 
 const retrieve = vi.fn();
