@@ -87,6 +87,8 @@ describe("supplier image upload confirmation", () => {
     const response = await POST(confirmRequest());
 
     expect(response.status).toBe(400);
+    expect(send).toHaveBeenCalledTimes(3);
+    expect((send.mock.calls[2][0] as { constructor: { name: string } }).constructor.name).toBe("DeleteObjectCommand");
     expect(offers.update).not.toHaveBeenCalled();
   });
 
@@ -97,7 +99,21 @@ describe("supplier image upload confirmation", () => {
     const response = await POST(confirmRequest());
 
     expect(response.status).toBe(400);
-    expect(send).toHaveBeenCalledOnce();
+    expect(send).toHaveBeenCalledTimes(2);
+    expect((send.mock.calls[1][0] as { constructor: { name: string } }).constructor.name).toBe("DeleteObjectCommand");
+    expect(offers.update).not.toHaveBeenCalled();
+  });
+
+  it("cleans up an object when its stored bytes cannot be read for verification", async () => {
+    send.mockReset();
+    send.mockResolvedValueOnce({ ContentLength: 4, ContentType: "image/jpeg" });
+    send.mockRejectedValueOnce(new Error("storage read failed"));
+
+    const response = await POST(confirmRequest());
+
+    expect(response.status).toBe(400);
+    expect(send).toHaveBeenCalledTimes(3);
+    expect((send.mock.calls[2][0] as { constructor: { name: string } }).constructor.name).toBe("DeleteObjectCommand");
     expect(offers.update).not.toHaveBeenCalled();
   });
 });
