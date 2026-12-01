@@ -90,7 +90,7 @@ describe("supplier image upload URL", () => {
       expect.any(PutObjectCommand),
       { expiresIn: 300 },
     );
-    const commandInput = vi.mocked(PutObjectCommand).mock.calls[0][0] as Record<string, unknown>;
+    const commandInput = vi.mocked(PutObjectCommand).mock.calls[0][0] as unknown as Record<string, unknown>;
     expect(commandInput).toMatchObject({
       Bucket: "cards-marketplace-images",
       ContentType: "image/jpeg",
