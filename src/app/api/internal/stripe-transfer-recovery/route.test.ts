@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { findFirst, updateMany, findUnique, update, isTrustedGitHubActionsRequest, getStripe } = vi.hoisted(() => ({
+const { findFirst, updateMany, findUnique, update, isTrustedGitHubActionsRequest, getStripe, startWorkerHeartbeat, finishWorkerHeartbeat } = vi.hoisted(() => ({
   findFirst: vi.fn(), updateMany: vi.fn(), findUnique: vi.fn(), update: vi.fn(),
-  isTrustedGitHubActionsRequest: vi.fn(), getStripe: vi.fn(),
+  isTrustedGitHubActionsRequest: vi.fn(), getStripe: vi.fn(), startWorkerHeartbeat: vi.fn(), finishWorkerHeartbeat: vi.fn(),
 }));
 vi.mock("@/lib/prisma", () => ({ prisma: { supplierTransfers: { findFirst, updateMany, findUnique, update } } }));
 vi.mock("@/lib/github-actions-auth", () => ({ isTrustedGitHubActionsRequest }));
 vi.mock("@/lib/stripe", () => ({ getStripe }));
+vi.mock("@/lib/worker-heartbeat", () => ({ startWorkerHeartbeat, finishWorkerHeartbeat }));
 import { POST } from "./route";
 
 const retrieve = vi.fn();
@@ -23,6 +24,8 @@ describe("Stripe transfer recovery worker", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     isTrustedGitHubActionsRequest.mockResolvedValue(true);
+    startWorkerHeartbeat.mockResolvedValue({});
+    finishWorkerHeartbeat.mockResolvedValue({});
     findFirst.mockResolvedValue(null);
     updateMany.mockResolvedValue({ count: 1 });
     findUnique.mockResolvedValue(record);
@@ -37,18 +40,22 @@ describe("Stripe transfer recovery worker", () => {
     const response = await POST(request());
     expect(response.status).toBe(401);
     expect(findFirst).not.toHaveBeenCalled();
+    expect(startWorkerHeartbeat).not.toHaveBeenCalled();
   });
 
   it("returns an empty result when there are no eligible transfers", async () => {
     const response = await POST(request());
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ processed: 0, transferred: 0, deferred: 0 });
+    expect(startWorkerHeartbeat).toHaveBeenCalledWith("stripe-transfer-recovery");
+    expect(finishWorkerHeartbeat).toHaveBeenCalledWith("stripe-transfer-recovery", { processed: 0, succeeded: 0, deferred: 0 });
   });
 
   it("claims and recovers a failed transfer with the same Stripe idempotency key", async () => {
     findFirst.mockResolvedValueOnce({ id: record.id, transfer_attempts: 1 }).mockResolvedValue(null);
     const response = await POST(request());
     expect(response.status).toBe(200);
+    expect(finishWorkerHeartbeat).toHaveBeenCalledWith("stripe-transfer-recovery", { processed: 1, succeeded: 1, deferred: 0 });
     expect(create).toHaveBeenCalledWith({
       amount: 900, currency: "gbp", destination: "acct_test", source_transaction: "ch_test",
       transfer_group: "order-1", metadata: { orderId: "order-1", supplierId: "supplier-1" },

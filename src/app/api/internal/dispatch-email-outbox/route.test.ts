@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { findFirst, updateMany, findUnique, update, sendDispatchEmail, isTrustedGitHubActionsRequest } = vi.hoisted(() => ({
+const { findFirst, updateMany, findUnique, update, sendDispatchEmail, isTrustedGitHubActionsRequest, startWorkerHeartbeat, finishWorkerHeartbeat } = vi.hoisted(() => ({
   findFirst: vi.fn(),
   updateMany: vi.fn(),
   findUnique: vi.fn(),
   update: vi.fn(),
   sendDispatchEmail: vi.fn(),
   isTrustedGitHubActionsRequest: vi.fn(),
+  startWorkerHeartbeat: vi.fn(),
+  finishWorkerHeartbeat: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -17,6 +19,7 @@ vi.mock("@/lib/prisma", () => ({
 
 vi.mock("@/lib/email", () => ({ sendDispatchEmail }));
 vi.mock("@/lib/github-actions-auth", () => ({ isTrustedGitHubActionsRequest }));
+vi.mock("@/lib/worker-heartbeat", () => ({ startWorkerHeartbeat, finishWorkerHeartbeat }));
 
 import { POST } from "./route";
 
@@ -31,6 +34,8 @@ describe("dispatch email outbox worker", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     isTrustedGitHubActionsRequest.mockResolvedValue(true);
+    startWorkerHeartbeat.mockResolvedValue({});
+    finishWorkerHeartbeat.mockResolvedValue({});
     findFirst.mockResolvedValue(null);
     updateMany.mockResolvedValue({ count: 1 });
     findUnique.mockResolvedValue({
@@ -52,12 +57,15 @@ describe("dispatch email outbox worker", () => {
     const response = await POST(request());
     expect(response.status).toBe(401);
     expect(findFirst).not.toHaveBeenCalled();
+    expect(startWorkerHeartbeat).not.toHaveBeenCalled();
   });
 
   it("returns an empty result when there are no pending jobs", async () => {
     const response = await POST(request());
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ processed: 0, sent: 0, deferred: 0 });
+    expect(startWorkerHeartbeat).toHaveBeenCalledWith("dispatch-email-outbox");
+    expect(finishWorkerHeartbeat).toHaveBeenCalledWith("dispatch-email-outbox", { processed: 0, succeeded: 0, deferred: 0 });
   });
 
   it("claims and marks a successfully delivered notification as sent", async () => {
@@ -71,6 +79,7 @@ describe("dispatch email outbox worker", () => {
       trackingNumber: "TRACK1234",
       trackingUrl: "https://tracking.example.test/TRACK1234",
     });
+    expect(finishWorkerHeartbeat).toHaveBeenCalledWith("dispatch-email-outbox", { processed: 1, succeeded: 1, deferred: 0 });
     expect(update).toHaveBeenCalledWith(expect.objectContaining({
       where: { id: "job-1" },
       data: expect.objectContaining({ status: "SENT" }),

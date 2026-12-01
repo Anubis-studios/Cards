@@ -5,6 +5,7 @@ vi.mock("@/lib/prisma", () => ({
     dispatchEmailOutbox: { count: vi.fn() },
     supplierTransfers: { count: vi.fn() },
     orders: { count: vi.fn() },
+    workerHeartbeats: { findMany: vi.fn() },
   },
 }));
 
@@ -18,6 +19,7 @@ const sessionMock = vi.mocked(getSession);
 const emailCount = vi.mocked(prisma.dispatchEmailOutbox.count);
 const transferCount = vi.mocked(prisma.supplierTransfers.count);
 const orderCount = vi.mocked(prisma.orders.count);
+const heartbeatFindMany = vi.mocked(prisma.workerHeartbeats.findMany);
 
 function countByStatus(args: { where?: { status?: string; next_attempt_at?: unknown; transfer_next_attempt_at?: unknown; locked_until?: unknown; transfer_locked_until?: unknown; OR?: unknown } }) {
   const where = args.where ?? {};
@@ -31,6 +33,7 @@ function countByStatus(args: { where?: { status?: string; next_attempt_at?: unkn
 describe("admin operations health summary", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    heartbeatFindMany.mockResolvedValue([] as never);
   });
 
   it("rejects non-admin sessions without querying operational data", async () => {
@@ -66,6 +69,29 @@ describe("admin operations health summary", () => {
       paymentProcessing: 1, paid: 7, partiallyRefunded: 0,
     });
     expect(body.generatedAt).toBeTruthy();
+    expect(body.workers.dispatchEmailOutbox).toMatchObject({ status: "NEVER_RUN", stale: true, attentionRequired: true, processed: 0 });
+    expect(body.workers.stripeTransferRecovery).toMatchObject({ status: "NEVER_RUN", stale: true, attentionRequired: true, processed: 0 });
     expect(JSON.stringify(body)).not.toContain("email@example.com");
   });
+  it("reports recent worker completions and failed worker invocations", async () => {
+    sessionMock.mockResolvedValue({ id: "admin", role: "ADMIN" } as never);
+    const now = new Date();
+    heartbeatFindMany.mockResolvedValue([
+      { worker: "dispatch-email-outbox", status: "SUCCEEDED", started_at: now, completed_at: now, processed: 3, succeeded: 2, deferred: 1 },
+      { worker: "stripe-transfer-recovery", status: "FAILED", started_at: now, completed_at: now, processed: 1, succeeded: 0, deferred: 1 },
+    ] as never);
+    emailCount.mockResolvedValue(0);
+    transferCount.mockResolvedValue(0);
+    orderCount.mockResolvedValue(0);
+
+    const response = await GET();
+    const body = await response.json();
+    expect(body.workers.dispatchEmailOutbox).toMatchObject({
+      status: "SUCCEEDED", processed: 3, succeeded: 2, deferred: 1, stale: false, attentionRequired: false,
+    });
+    expect(body.workers.stripeTransferRecovery).toMatchObject({
+      status: "FAILED", processed: 1, succeeded: 0, deferred: 1, stale: false, attentionRequired: true,
+    });
+  });
+
 });

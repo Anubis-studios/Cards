@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendDispatchEmail } from "@/lib/email";
 import { isTrustedGitHubActionsRequest } from "@/lib/github-actions-auth";
+import { finishWorkerHeartbeat, startWorkerHeartbeat } from "@/lib/worker-heartbeat";
 
 export const runtime = "nodejs";
 const MAX_ATTEMPTS = 12;
@@ -11,8 +12,10 @@ const BATCH_SIZE = 10;
 export async function POST(request: Request) {
   if (!await isTrustedGitHubActionsRequest(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  await startWorkerHeartbeat("dispatch-email-outbox");
   let sent = 0;
   let deferred = 0;
+  try {
   for (let i = 0; i < BATCH_SIZE; i += 1) {
     const now = new Date();
     const candidate = await prisma.dispatchEmailOutbox.findFirst({
@@ -79,5 +82,11 @@ export async function POST(request: Request) {
     }
   }
 
+  const result = { processed: sent + deferred, succeeded: sent, deferred };
+  await finishWorkerHeartbeat("dispatch-email-outbox", result);
   return NextResponse.json({ processed: sent + deferred, sent, deferred });
+  } catch {
+    await finishWorkerHeartbeat("dispatch-email-outbox", { processed: sent + deferred, succeeded: sent, deferred }, "FAILED").catch(() => undefined);
+    return NextResponse.json({ error: "Worker execution failed" }, { status: 500 });
+  }
 }
