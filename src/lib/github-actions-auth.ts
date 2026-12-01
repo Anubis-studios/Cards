@@ -6,7 +6,7 @@ const jwks = createRemoteJWKSet(new URL(`${issuer}/.well-known/jwks`));
 
 export async function isTrustedGitHubActionsRequest(request: Request): Promise<boolean> {
   const authorization = request.headers.get("authorization");
-  const token = authorization?.match(/^Bearer\\s+(.+)$/i)?.[1];
+  const token = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) return false;
 
   try {
