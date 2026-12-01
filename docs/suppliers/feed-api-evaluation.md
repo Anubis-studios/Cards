@@ -16,13 +16,15 @@ Do not enable the integration, publish supplier products, accept customer orders
 - Authentication: `x-api-key` header; keys are generated in the reseller dashboard.
 - Rate limit: 60 requests/minute per account.
 - Product catalogue: list products, individual products and variants; catalogue entries expose stock quantities and computed reseller prices.
+- Catalogue limitation: `GET /products` returns only products explicitly added to the reseller's catalogue, not every product on the whole platform.
 - Incremental synchronisation: `updated_since` on product listing.
 - Suppliers: list suppliers and inspect whether each can currently accept orders.
 - Inventory: read stock movements and subscribe to low/out-of-stock and product update events.
-- Orders: `POST /orders` accepts the customer's delivery address; use an external reference or idempotency key to prevent duplicate orders.
+- Orders: `POST /orders` accepts the customer's delivery address and places a supplier order. Use an external reference or idempotency key to prevent duplicate orders.
+- **Payment risk:** the API documentation explicitly says `POST /orders` is the only call that takes a payment. A payment card must be on file in the Feed API dashboard; otherwise the endpoint returns 402. Do not call this endpoint during investigation or staging tests unless a separately approved, isolated test-payment mechanism is confirmed.
 - Fulfilment: order lifecycle webhooks include shipment and delivery events; webhook payloads are HMAC-SHA256 signed.
 - Cancellations: documented while an order is pending or confirmed.
-- Returns: documented return request endpoint within 14 days of delivery.
+- Returns: documented return request endpoint for delivered orders; confirm the exact return-window policy and supplier responsibility before use.
 
 These capabilities describe the platform API, not proof that any particular supplier stocks TCG products or offers white-label packaging.
 
@@ -39,11 +41,11 @@ These capabilities describe the platform API, not proof that any particular supp
 
 1. Obtain an approved reseller account and a least-privilege, read-only API key first.
 2. Call `GET /v1/suppliers` and capture the actual supplier names, countries, websites and `can_accept_orders` flags.
-3. Call `GET /v1/products` and inspect real product records and variants for TCG brands, sealed products, singles, accessories, GTIN/SKU, stock quantity, reseller cost, currency and category.
+3. Call `GET /v1/products` and inspect real product records and variants for TCG brands, sealed products, singles, accessories, GTIN/SKU, stock quantity, wholesale price, computed price, currency and category.
 4. Confirm directly with the relevant supplier that TCG goods are genuine/authentic, available for UK resale, and that direct-to-customer dispatch is permitted.
 5. Confirm dispatch origin, shipping costs and timeframes, tracking, packaging/branding, invoices/packing slips, returns address, damaged/lost parcel process, cancellation rules, VAT/import duties and product allocation limits in writing.
 6. Confirm platform and supplier fees, minimum order values, payment timing, refunds and chargeback responsibility.
-7. Test catalogue sync, stock changes, idempotent order creation, cancellation, shipment webhooks and returns in a non-customer test environment.
+7. Test catalogue sync, stock changes, idempotent order creation, cancellation, shipment webhooks and returns in a non-customer environment **without invoking any payment-taking order endpoint** until a safe test mode is documented.
 8. Have legal/consumer terms reviewed before enabling customer sales.
 
 ## Safe implementation plan after verification
@@ -52,7 +54,7 @@ These capabilities describe the platform API, not proof that any particular supp
 - Store the API key only as a server-side secret; never expose it to the browser or commit it.
 - Start with read-only catalogue and stock sync into a quarantined supplier-import state.
 - Do not auto-publish imported items; require validation of product identity, condition, language, edition, authenticity, price, VAT and shipping.
-- Never create supplier orders from customer checkout until supplier, pricing, shipping and returns checks pass and an explicit staging test has succeeded.
+- Never create supplier orders from customer checkout until supplier, pricing, shipping and returns checks pass and an explicitly approved, isolated test-payment flow has been verified.
 - Use idempotency keys, signed webhook verification, retries with bounded backoff, audit logs and reconciliation.
 - Keep Stripe in test mode; do not create real charges, supplier payments or transfers during integration testing.
 - Production services and customer checkout remain untouched until separate release approval.
