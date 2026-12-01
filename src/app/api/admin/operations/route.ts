@@ -7,7 +7,8 @@ export const runtime = "nodejs";
 
 // Jobs eligible but still pending for 15 minutes, or processing jobs whose
 // lease has expired, need operator attention rather than silently aging.
-const STALE_AFTER_MS = 15 * 60 * 1000;
+const QUEUE_STALE_AFTER_MS = 15 * 60 * 1000;
+const WORKER_STALE_AFTER_MS = 20 * 60 * 1000;
 
 export async function GET() {
   const session = await getSession();
@@ -16,7 +17,8 @@ export async function GET() {
   }
 
   const now = new Date();
-  const staleBefore = new Date(now.getTime() - STALE_AFTER_MS);
+  const staleBefore = new Date(now.getTime() - QUEUE_STALE_AFTER_MS);
+  const workerStaleBefore = new Date(now.getTime() - WORKER_STALE_AFTER_MS);
   const [
     emailPending,
     emailFailed,
@@ -58,7 +60,7 @@ export async function GET() {
   const heartbeatFor = (worker: string) => {
     const record = workerHeartbeats.find((item: { worker: string }) => item.worker === worker);
     const activityAt = record?.status === "RUNNING" ? record.started_at : record?.completed_at;
-    const stale = !activityAt || activityAt < staleBefore;
+    const stale = !activityAt || activityAt < workerStaleBefore;
     return {
       status: record?.status ?? "NEVER_RUN",
       startedAt: record?.started_at?.toISOString() ?? null,
