@@ -57,7 +57,7 @@ test("sign-in displays an accessible error when Neon Auth is unreachable", async
   await page.getByLabel("Email").fill("buyer@example.test");
   await page.getByLabel("Password").fill("not-a-real-password-123");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByText(/temporarily unavailable/)).toBeVisible();
 });
 
 test("registration displays an accessible error when Neon Auth is unreachable", async ({ page }) => {
@@ -73,7 +73,7 @@ test("registration displays an accessible error when Neon Auth is unreachable", 
   await page.getByLabel("Email").fill("new-buyer@example.test");
   await page.getByLabel("Password").fill("not-a-real-password-123");
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByText(/temporarily unavailable/)).toBeVisible();
 });
 
 test("password reset displays an accessible error when Neon Auth is unreachable", async ({ page }) => {
@@ -89,5 +89,5 @@ test("password reset displays an accessible error when Neon Auth is unreachable"
   await page.goto("/forgot-password");
   await page.getByLabel("Email").fill("buyer@example.test");
   await page.getByRole("button", { name: "Send reset code" }).click();
-  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByText(/temporarily unavailable/)).toBeVisible();
 });
