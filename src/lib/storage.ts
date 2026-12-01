@@ -14,6 +14,8 @@ export function getStorage() {
       region: process.env.S3_REGION || "auto",
       endpoint,
       credentials: { accessKeyId, secretAccessKey },
+      forcePathStyle: true,
+      requestChecksumCalculation: "WHEN_REQUIRED",
     });
   }
   return { client, bucket: process.env.S3_BUCKET, publicBase: process.env.S3_PUBLIC_BASE_URL.replace(/\/$/, "") };
