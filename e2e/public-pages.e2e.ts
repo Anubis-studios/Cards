@@ -32,3 +32,13 @@ test("empty basket provides a route back to shopping", async ({ page }) => {
   await expect(page.getByText("Your basket is empty.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Continue shopping" })).toHaveAttribute("href", "/shop");
 });
+
+test("unauthenticated visitors are redirected away from administration", async ({ page }) => {
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/\\/login(?:\\?.*)?$/);
+});
+
+test("unauthenticated visitors are redirected away from the supplier portal", async ({ page }) => {
+  await page.goto("/supplier");
+  await expect(page).toHaveURL(/\\/login(?:\\?.*)?$/);
+});
