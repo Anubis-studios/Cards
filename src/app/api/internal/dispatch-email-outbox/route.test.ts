@@ -34,6 +34,8 @@ describe("dispatch email outbox worker", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     isTrustedGitHubActionsRequest.mockResolvedValue(true);
+    startWorkerHeartbeat.mockResolvedValue({});
+    finishWorkerHeartbeat.mockResolvedValue({});
     findFirst.mockResolvedValue(null);
     updateMany.mockResolvedValue({ count: 1 });
     findUnique.mockResolvedValue({
@@ -55,12 +57,15 @@ describe("dispatch email outbox worker", () => {
     const response = await POST(request());
     expect(response.status).toBe(401);
     expect(findFirst).not.toHaveBeenCalled();
+    expect(startWorkerHeartbeat).not.toHaveBeenCalled();
   });
 
   it("returns an empty result when there are no pending jobs", async () => {
     const response = await POST(request());
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ processed: 0, sent: 0, deferred: 0 });
+    expect(startWorkerHeartbeat).toHaveBeenCalledWith("dispatch-email-outbox");
+    expect(finishWorkerHeartbeat).toHaveBeenCalledWith("dispatch-email-outbox", { processed: 0, succeeded: 0, deferred: 0 });
   });
 
   it("claims and marks a successfully delivered notification as sent", async () => {
@@ -74,6 +79,7 @@ describe("dispatch email outbox worker", () => {
       trackingNumber: "TRACK1234",
       trackingUrl: "https://tracking.example.test/TRACK1234",
     });
+    expect(finishWorkerHeartbeat).toHaveBeenCalledWith("dispatch-email-outbox", { processed: 1, succeeded: 1, deferred: 0 });
     expect(update).toHaveBeenCalledWith(expect.objectContaining({
       where: { id: "job-1" },
       data: expect.objectContaining({ status: "SENT" }),
