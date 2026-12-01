@@ -24,7 +24,7 @@ function countByStatus(args: { where?: { status?: string; next_attempt_at?: unkn
   if (where.status === "FAILED") return 2;
   if (where.status === "DEAD") return 1;
   if (where.status === "PENDING" && (where.next_attempt_at || where.transfer_next_attempt_at)) return 4;
-  if (where.status === "PROCESSING" && (where.locked_until || where.transfer_locked_until || where.OR)) return 3;
+  if (where.status === "PROCESSING") return 3;
   return 0;
 }
 
