@@ -42,3 +42,52 @@ test("unauthenticated visitors are redirected away from the supplier portal", as
   await page.goto("/supplier");
   await expect(page).toHaveURL(/\/login(?:\?.*)?$/);
 });
+
+
+test("sign-in displays an accessible error when Neon Auth is unreachable", async ({ page }) => {
+  await page.route("**/*", async (route) => {
+    if (new URL(route.request().url()).pathname.endsWith("/sign-in/email")) {
+      await route.abort("failed");
+      return;
+    }
+    await route.continue();
+  });
+
+  await page.goto("/login");
+  await page.getByLabel("Email").fill("buyer@example.test");
+  await page.getByLabel("Password").fill("not-a-real-password-123");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText(/temporarily unavailable/)).toBeVisible();
+});
+
+test("registration displays an accessible error when Neon Auth is unreachable", async ({ page }) => {
+  await page.route("**/*", async (route) => {
+    if (new URL(route.request().url()).pathname.endsWith("/sign-up/email")) {
+      await route.abort("failed");
+      return;
+    }
+    await route.continue();
+  });
+
+  await page.goto("/register");
+  await page.getByLabel("Email").fill("new-buyer@example.test");
+  await page.getByLabel("Password").fill("not-a-real-password-123");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByText(/temporarily unavailable/)).toBeVisible();
+});
+
+test("password reset displays an accessible error when Neon Auth is unreachable", async ({ page }) => {
+  await page.route("**/*", async (route) => {
+    const pathname = new URL(route.request().url()).pathname;
+    if (pathname.includes("forget-password") || pathname.includes("email-otp")) {
+      await route.abort("failed");
+      return;
+    }
+    await route.continue();
+  });
+
+  await page.goto("/forgot-password");
+  await page.getByLabel("Email").fill("buyer@example.test");
+  await page.getByRole("button", { name: "Send reset code" }).click();
+  await expect(page.getByText(/temporarily unavailable/)).toBeVisible();
+});
