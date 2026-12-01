@@ -19,12 +19,12 @@ const emailCount = vi.mocked(prisma.dispatchEmailOutbox.count);
 const transferCount = vi.mocked(prisma.supplierTransfers.count);
 const orderCount = vi.mocked(prisma.orders.count);
 
-function countByStatus(args: { where?: { status?: string; next_attempt_at?: unknown; transfer_next_attempt_at?: unknown; locked_until?: unknown; transfer_locked_until?: unknown } }) {
+function countByStatus(args: { where?: { status?: string; next_attempt_at?: unknown; transfer_next_attempt_at?: unknown; locked_until?: unknown; transfer_locked_until?: unknown; OR?: unknown } }) {
   const where = args.where ?? {};
   if (where.status === "FAILED") return 2;
   if (where.status === "DEAD") return 1;
   if (where.status === "PENDING" && (where.next_attempt_at || where.transfer_next_attempt_at)) return 4;
-  if (where.status === "PROCESSING" && (where.locked_until || where.transfer_locked_until)) return 3;
+  if (where.status === "PROCESSING" && (where.locked_until || where.transfer_locked_until || where.OR)) return 3;
   return 0;
 }
 
